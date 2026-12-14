@@ -1,0 +1,158 @@
+import json
+import re
+import subprocess
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from .base import SiteAdapter
+
+
+class MusinsaAdapter(SiteAdapter):
+    site_id = "musinsa"
+    site_name = "무신사"
+
+    def _fetch_html(self, url: str) -> str:
+        cmd = [
+            "curl",
+            "-s",
+            "-L",
+            "-w",
+            "\n__HTTP_STATUS__:%{http_code}",
+            "-H",
+            "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+            "-H",
+            "Accept-Language: ko-KR,ko;q=0.9",
+            url,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="ignore")
+        if res.returncode != 0:
+            raise RuntimeError(f"curl failed ({res.returncode}): {res.stderr}")
+        if "__HTTP_STATUS__:" not in res.stdout:
+            raise RuntimeError("Unexpected curl response format")
+        html, status = res.stdout.rsplit("__HTTP_STATUS__:", 1)
+        status = status.strip()
+        if status != "200":
+            raise RuntimeError(f"Musinsa returned HTTP {status} for {url}")
+        return html
+
+    def _extract_next_data(self, html: str) -> Dict[str, Any]:
+        m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html)
+        if not m:
+            raise RuntimeError("Could not find __NEXT_DATA__ in Musinsa HTML")
+        return json.loads(m.group(1))
+
+    def _normalize_image_url(self, path: Optional[str]) -> str:
+        if not path:
+            return ""
+        if path.startswith("http://") or path.startswith("https://"):
+            return path
+        if path.startswith("//"):
+            return "https:" + path
+        if path.startswith("/"):
+            return "https://image.msscdn.net" + path
+        return "https://image.msscdn.net/" + path
+
+    def fetch_product(self, product_id: str, url: str, cached_html_path: Optional[str] = None) -> Dict[str, Any]:
+        if cached_html_path:
+            with open(cached_html_path, encoding="utf-8", errors="ignore") as f:
+                html = f.read()
+        else:
+            html = self._fetch_html(url)
+
+        next_data = self._extract_next_data(html)
+        page_props = next_data.get("props", {}).get("pageProps", {})
+        queries = page_props.get("dehydratedState", {}).get("queries", [])
+
+        detail_data: Dict[str, Any] = {}
+        promo_data: Dict[str, Any] = {}
+
+        for q in queries:
+            qkey = q.get("queryKey") or []
+            if len(qkey) >= 2 and qkey[0] == "Detail" and str(qkey[1]) == str(product_id):
+                detail_data = q.get("state", {}).get("data", {}).get("data", {}) or {}
+            elif len(qkey) >= 1 and qkey[0] == "Card_Promotion":
+                promo_data = q.get("state", {}).get("data", {}).get("data", {}) or {}
+
+        if not detail_data:
+            raise RuntimeError(f"Detail query not found for Musinsa product {product_id}")
+
+        gp = detail_data.get("goodsPrice") or {}
+        brand_info = detail_data.get("brandInfo") or {}
+        brand_name = (
+            brand_info.get("brandName")
+            or brand_info.get("brand")
+            or detail_data.get("brand")
+            or ""
+        )
+
+        # Thumbnail image
+        thumb = detail_data.get("thumbnailImageUrl") or ""
+        if not thumb:
+            imgs = detail_data.get("goodsImages") or []
+            if imgs and isinstance(imgs[0], dict):
+                thumb = imgs[0].get("imageUrl") or ""
+        thumb = self._normalize_image_url(thumb)
+
+        # Payment promotions
+        promotions: List[Dict[str, Any]] = []
+        for p in promo_data.get("promotions") or []:
+            if not p.get("isApplicable", True):
+                continue
+            pay_name = p.get("applyPayKindName") or ""
+            card_name = p.get("applyCardName") or ""
+            label = f"{pay_name} × {card_name}".strip(" ×") if card_name else pay_name
+            min_amt = int(p.get("minAmount") or 0)
+            dc_amt = int(p.get("discountAmount") or 0)
+            promotions.append({
+                "code": p.get("promotionCode") or "",
+                "payKind": p.get("applyPayKind") or "",
+                "payKindName": pay_name,
+                "cardName": card_name,
+                "label": label,
+                "discountAmount": dc_amt,
+                "minAmount": min_amt,
+                "startDate": p.get("startDate") or "",
+                "endDate": p.get("endDate") or "",
+                "logoUrl": self._normalize_image_url(p.get("payLogoImageUrl")),
+                "scopeTitle": p.get("promotionTitle") or "전체 상품",
+                "conditionText": f"{min_amt // 10000}만 원 이상 결제 시 {dc_amt:,}원 즉시할인" if min_amt >= 10000 else f"{min_amt:,}원 이상 결제 시 {dc_amt:,}원 즉시할인",
+            })
+
+        # Sort promotions by highest discount first
+        promotions.sort(key=lambda x: (-x["discountAmount"], x["minAmount"]))
+
+        sale_price = int(gp.get("salePrice") or 0)
+        normal_price = int(gp.get("normalPrice") or sale_price)
+        coupon_dc_price = int(detail_data.get("couponDcPrice") or 0)
+        coupon_price = int(gp.get("couponPrice") or (sale_price - coupon_dc_price))
+
+        now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
+        today_str = datetime.now().strftime("%Y-%m-%d")
+
+        return {
+            "id": f"musinsa_{product_id}",
+            "site": self.site_id,
+            "siteName": self.site_name,
+            "productId": str(product_id),
+            "url": url,
+            "brand": brand_name,
+            "name": detail_data.get("goodsNm") or "",
+            "image": thumb,
+            "category": detail_data.get("optKindCd") or "",
+            "updatedAt": now_iso,
+            "pricing": {
+                "normalPrice": normal_price,
+                "salePrice": sale_price,
+                "discountRate": int(gp.get("discountRate") or 0),
+                "couponDiscount": bool(gp.get("couponDiscount", False)),
+                "couponDcPrice": coupon_dc_price,
+                "couponPrice": coupon_price,
+                "isLimitedDc": bool(detail_data.get("isLimitedDc", False)),
+                "isLimitedCoupon": bool(detail_data.get("isLimitedCoupon", False)),
+                "isRestictedUsePoint": bool(detail_data.get("isRestictedUsePoint", False)),
+                "isPrePoint": bool(detail_data.get("isPrePoint", False)),
+                "maxUsePointRate": float(detail_data.get("maxUsePointRate") or 0.0),
+            },
+            "paymentPromotions": promotions,
+            "snapshotDate": today_str,
+        }

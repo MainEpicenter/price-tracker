@@ -1,0 +1,129 @@
+import json
+import re
+from datetime import datetime
+from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
+
+from .base import SiteAdapter
+from .product_browser import open_product_page
+
+PRODUCT_PATH = re.compile(r"/catalog/products/([0-9]+)/?")
+PRODUCT_NAME = '[data-pdp-slot="product-name"]'
+ORIGINAL_PRICE = ".e1ce5phv2"
+PRICE_ROWS = ".e10xzmw00 > .efwjtfn0"
+
+
+def _parse_won(value: Any) -> int:
+    if value is None:
+        return 0
+    match = re.fullmatch(r"([0-9][0-9,]*)(?:\.0+)?\s*원?", str(value).strip())
+    if match:
+        return int(match[1].replace(",", ""))
+    digits = re.sub(r"[^0-9]", "", str(value))
+    return int(digits) if digits else 0
+
+
+class ZigzagAdapter(SiteAdapter):
+    site_id = "zigzag"
+    site_name = "지그재그"
+
+    def fetch_product(self, product_id: str, url: str, cached_html_path: Optional[str] = None) -> Dict[str, Any]:
+        parts = urlsplit(url.strip())
+        path = PRODUCT_PATH.fullmatch(parts.path)
+        if parts.scheme != "https" or parts.netloc.lower() != "zigzag.kr" or path is None:
+            raise ValueError("지그재그 상품 상세 URL을 입력해 주세요.")
+
+        goods_no = path[1]
+
+        with open_product_page() as page:
+            response = page.goto(parts.geturl(), wait_until="domcontentloaded")
+            if response is None or not response.ok:
+                status = response.status if response else "응답 없음"
+                raise RuntimeError(f"지그재그 상품 페이지를 열 수 없습니다 ({status}).")
+
+            page.locator(PRODUCT_NAME).first.wait_for()
+            product = None
+            for script in page.locator('script[type="application/ld+json"]').all_text_contents():
+                try:
+                    data = json.loads(script)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(data, dict) and data.get("@type") == "Product" and str(data.get("sku")) == goods_no:
+                    product = data
+                    break
+
+            if not product or not product.get("name"):
+                raise RuntimeError("지그재그 페이지에서 공개 상품 정보를 찾지 못했습니다.")
+
+            original = page.locator(ORIGINAL_PRICE).filter(visible=True)
+            original_price = _parse_won(original.first.inner_text()) if original.count() else 0
+
+            sale_price = 0
+            coupon_price = 0
+            for row in page.locator(PRICE_ROWS).filter(visible=True).all():
+                amount = _parse_won(row.locator(":scope > span").first.inner_text())
+                if "쿠폰" in row.inner_text():
+                    coupon_price = amount
+                else:
+                    sale_price = amount
+
+            offer = product.get("offers") or {}
+            offer_price = _parse_won(offer.get("price")) if offer.get("priceCurrency") == "KRW" else 0
+
+            if not sale_price:
+                sale_price = offer_price or original_price
+            if not original_price:
+                original_price = sale_price
+
+            final_coupon_price = coupon_price if (coupon_price and coupon_price < sale_price) else sale_price
+            coupon_dc_price = max(0, sale_price - final_coupon_price)
+
+            brand_obj = product.get("brand")
+            if isinstance(brand_obj, dict):
+                brand = brand_obj.get("name") or ""
+            elif isinstance(brand_obj, str):
+                brand = brand_obj
+            else:
+                brand = "지그재그"
+
+            images = product.get("image") or []
+            if isinstance(images, str):
+                images = [images]
+            thumb = images[0] if images else ""
+
+        discount_rate = (
+            round(((original_price - sale_price) / original_price) * 100)
+            if original_price > sale_price
+            else 0
+        )
+
+        now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
+        today_str = datetime.now().strftime("%Y-%m-%d")
+
+        return {
+            "id": f"zigzag_{goods_no}",
+            "site": self.site_id,
+            "siteName": self.site_name,
+            "productId": goods_no,
+            "url": parts.geturl(),
+            "brand": brand,
+            "name": product["name"],
+            "image": thumb,
+            "category": "FASHION",
+            "updatedAt": now_iso,
+            "pricing": {
+                "normalPrice": original_price,
+                "salePrice": sale_price,
+                "discountRate": discount_rate,
+                "couponDiscount": coupon_dc_price > 0,
+                "couponDcPrice": coupon_dc_price,
+                "couponPrice": final_coupon_price,
+                "isLimitedDc": True,
+                "isLimitedCoupon": coupon_dc_price == 0,
+                "isRestictedUsePoint": False,
+                "isPrePoint": False,
+                "maxUsePointRate": 0.05,
+            },
+            "paymentPromotions": [],
+            "snapshotDate": today_str,
+        }

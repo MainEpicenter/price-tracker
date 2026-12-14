@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>무신사 최저가 추적</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261214" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Sticky Mobile-First App Bar -->
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand-wrap">
+        <div class="brand-logo" id="brand-logo">M</div>
+        <div class="brand-text">
+          <h1 class="brand-title" id="brand-title">무신사 최저가 추적</h1>
+          <div class="brand-sub" id="last-updated-text">불러오는 중...</div>
+        </div>
+      </div>
+      <button class="icon-pill-btn primary" id="open-add-modal-btn" aria-label="상품 추가">
+        <span>+ 추가</span>
+      </button>
+    </div>
+
+    <!-- Segmented Site Switcher -->
+    <div class="site-bar-wrap">
+      <div class="site-segmented" id="site-tabs"></div>
+    </div>
+
+    <!-- One-Thumb Quick Benefit Pill Strip -->
+    <div class="quick-bar-wrap">
+      <div class="quick-bar" id="quick-benefit-bar">
+        <button class="qpill" id="qpill-grade" type="button">
+          <span class="qpill-dot"></span>
+          <span id="qpill-grade-text">LV.4 브론즈</span>
+          <span class="qpill-caret">▾</span>
+        </button>
+        <button class="qpill active" id="qpill-points" type="button">
+          <span id="qpill-points-text">적립금 ON</span>
+        </button>
+        <button class="qpill" id="qpill-prepoint" type="button">
+          <span>선할인 OFF</span>
+        </button>
+        <button class="qpill active" id="qpill-payment" type="button">
+          <span>결제할인 ON</span>
+        </button>
+        <button class="qpill ghost" id="open-settings-sheet-btn" type="button">
+          <span>⚙ 상세설정</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Feed -->
+  <main class="feed-container">
+    <section class="products-feed" id="products-container"></section>
+  </main>
+
+  <!-- Bottom Sheet: Benefit Settings (Mobile Sheet / Desktop Modal) -->
+  <div class="sheet-backdrop" id="settings-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-sheet-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="settings-sheet-title">내 할인 조건 설정</h2>
+        <button class="sheet-close" id="close-settings-sheet-btn" aria-label="닫기">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <!-- Musinsa Grade Picker -->
+        <div class="sheet-section" id="sheet-grade-section">
+          <div class="sheet-label">무신사 회원 등급</div>
+          <div class="grade-grid" id="grade-grid"></div>
+        </div>
+
+        <!-- Points Toggle + Limit -->
+        <div class="sheet-section">
+          <div class="sheet-row">
+            <div>
+              <div class="sheet-row-title" id="sheet-points-title">보유 적립금 사용</div>
+              <div class="sheet-row-sub">상품별 최대 사용 한도 자동 반영</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-points" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="input-wrap" style="margin-top: 10px;">
+            <label class="mini-label" for="points-limit-input">내 보유 한도 (비우면 최대치 적용)</label>
+            <div class="unit-input">
+              <input
+                type="number"
+                id="points-limit-input"
+                placeholder="예: 17733"
+                min="0"
+                step="100"
+                inputmode="numeric"
+              />
+              <span class="unit-suffix">원</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-point & Payment Toggles -->
+        <div class="sheet-section">
+          <div class="sheet-row" id="sheet-prepoint-row">
+            <div>
+              <div class="sheet-row-title">적립금 선할인 적용</div>
+              <div class="sheet-row-sub">선할인 가능 상품에서 구매 적립 대신 즉시 할인</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-prepoint" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="sheet-row" style="margin-top: 14px;">
+            <div>
+              <div class="sheet-row-title">결제수단 즉시할인 자동 최저가</div>
+              <div class="sheet-row-sub">결제 조건을 만족하는 최대 할인 자동 선택</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-payment" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <button class="sheet-cta" id="apply-settings-btn" type="button">적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Add Product Request -->
+  <div class="sheet-backdrop" id="add-modal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="add-modal-title">추적 상품 추가 요청</h2>
+        <button class="sheet-close" id="close-add-modal-btn" aria-label="닫기">&times;</button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-section">
+          <label class="mini-label" for="req-site">쇼핑몰</label>
+          <select id="req-site" class="sheet-select">
+            <option value="musinsa">무신사 (musinsa.com)</option>
+            <option value="oliveyoung">올리브영 (oliveyoung.co.kr)</option>
+            <option value="zigzag">지그재그 (zigzag.kr)</option>
+            <option value="29cm" disabled>29CM (확장 예정)</option>
+          </select>
+        </div>
+
+        <div class="sheet-section">
+          <label class="mini-label" for="req-url">상품 URL</label>
+          <input
+            type="url"
+            id="req-url"
+            class="sheet-input"
+            placeholder="https://www.musinsa.com/products/6959457"
+          />
+        </div>
+
+        <div class="info-callout">
+          GitHub Pages 정적 사이트 구조이므로, 요청 시 <strong>GitHub Issue</strong>가 생성되어 다음 수집 주기에 자동으로 추적 목록에 추가됩니다.
+        </div>
+
+        <div id="req-feedback" class="req-feedback"></div>
+        <button class="sheet-cta" id="submit-add-modal-btn" type="button">요청 보내기</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    실제 결제 시 10원 단위 절사 및 선착순 프로모션 소진 여부에 따라 금액이 소폭 달라질 수 있습니다.
+  </footer>
+
+  <script type="module" src="js/app.js?v=20261214"></script>
+</body>
+</html>

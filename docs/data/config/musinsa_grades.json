@@ -1,0 +1,16 @@
+{
+  "updatedAt": "2026-12-13",
+  "note": "무신사 회원 등급별 상시 등급 할인율 및 적립/선할인율 (정책 개편 시 이 파일만 수정하면 자동 반영)",
+  "grades": [
+    { "level": 0, "name": "비회원 / 미적용", "discountRate": 0.00, "saveRate": 0.00 },
+    { "level": 1, "name": "LV.1 웰컴", "discountRate": 0.01, "saveRate": 0.01 },
+    { "level": 2, "name": "LV.2 루키", "discountRate": 0.01, "saveRate": 0.01 },
+    { "level": 3, "name": "LV.3 멤버", "discountRate": 0.02, "saveRate": 0.01 },
+    { "level": 4, "name": "LV.4 브론즈", "discountRate": 0.02, "saveRate": 0.02 },
+    { "level": 5, "name": "LV.5 실버", "discountRate": 0.03, "saveRate": 0.02 },
+    { "level": 6, "name": "LV.6 골드", "discountRate": 0.03, "saveRate": 0.03 },
+    { "level": 7, "name": "LV.7 플래티넘", "discountRate": 0.04, "saveRate": 0.03 },
+    { "level": 8, "name": "LV.8 다이아몬드", "discountRate": 0.04, "saveRate": 0.04 },
+    { "level": 9, "name": "LV.9 블랙 다이아몬드", "discountRate": 0.04, "saveRate": 0.04 }
+  ]
+}

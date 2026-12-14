@@ -1,0 +1,184 @@
+import argparse
+import json
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Dict, List
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from crawler.adapters import get_adapter
+
+TRACKED_PATH = BASE_DIR / "crawler" / "tracked_products.json"
+OUTPUT_PATH = BASE_DIR / "docs" / "data" / "products.json"
+
+
+def load_existing() -> Dict[str, Dict[str, Any]]:
+    if not OUTPUT_PATH.exists():
+        return {}
+    with open(OUTPUT_PATH, encoding="utf-8") as f:
+        data = json.load(f)
+    return {p["id"]: p for p in data.get("products", [])}
+
+
+def build_demo_history(snapshot: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Create sample historical snapshots before today so chart UI & date inspector can be previewed."""
+    today = datetime.strptime(snapshot["snapshotDate"], "%Y-%m-%d")
+    p = snapshot["pricing"]
+    promos = snapshot.get("paymentPromotions", [])
+    older_promos = [pr for pr in promos if pr.get("payKind") in ("TOSSPAY", "PAYCO")]
+
+    if snapshot["productId"] == "6959457":
+        entries = [
+            (-14, 159000, 159000, 0, "정상 판매가 (결제 프로모션 일부 운영)", older_promos),
+            (-10, 149000, 149000, 0, "겨울 시즌 특가 10,000원 인하 (역대 최저가)", promos),
+            (-6, 159000, 151050, 7950, "브랜드 5% 깜짝 쿠폰 발급", promos),
+            (-3, 159000, 159000, 0, "쿠폰 종료 · 기본 판매가 복귀", promos),
+        ]
+    elif snapshot["productId"] == "2782655":
+        entries = [
+            (-14, 21000, 17850, 3150, "기본 15% 쿠폰 적용", older_promos),
+            (-10, 18900, 14900, 4000, "뷰티 페스타 4,000원 장바구니 쿠폰", promos),
+            (-6, 17900, 14320, 3580, "주말 20% 쿠폰 할인", promos),
+            (-3, 19500, 15600, 3900, "평일 기본 할인 구간", promos),
+        ]
+    else:
+        # Generic realistic demo past entries around current live price
+        sale = p["salePrice"]
+        normal = p["normalPrice"] or sale
+        coupon_dc = p["couponDcPrice"]
+        mid = int(round((normal + sale) / 2 / 100) * 100)
+        dip = max(1000, int(round(sale * 0.94 / 100) * 100))
+        entries = [
+            (-14, normal, normal, 0, "정상 판매가 구간 (예시 이력)", promos),
+            (-10, mid, max(0, mid - coupon_dc), coupon_dc, "기획전 할인 적용 (예시 이력)", promos),
+            (-6, dip, max(0, dip - coupon_dc), coupon_dc, "기간 한정 특가 (예시 이력)", promos),
+        ]
+
+    history = []
+    for delta_days, s_price, c_price, c_dc, note, hist_promos in entries:
+        dt = (today + timedelta(days=delta_days)).strftime("%Y-%m-%d")
+        history.append({
+            "date": dt,
+            "salePrice": s_price,
+            "couponPrice": c_price,
+            "couponDcPrice": c_dc,
+            "couponDiscount": c_dc > 0,
+            "isLimitedDc": p["isLimitedDc"],
+            "isLimitedCoupon": c_dc == 0 and p["isLimitedCoupon"],
+            "isPrePoint": p["isPrePoint"],
+            "maxUsePointRate": p["maxUsePointRate"],
+            "note": note,
+            "paymentPromotions": hist_promos,
+            "isDemo": True,
+        })
+
+    history.append({
+        "date": snapshot["snapshotDate"],
+        "salePrice": p["salePrice"],
+        "couponPrice": p["couponPrice"],
+        "couponDcPrice": p["couponDcPrice"],
+        "couponDiscount": p["couponDiscount"],
+        "isLimitedDc": p["isLimitedDc"],
+        "isLimitedCoupon": p["isLimitedCoupon"],
+        "isPrePoint": p["isPrePoint"],
+        "maxUsePointRate": p["maxUsePointRate"],
+        "note": "오늘 실측 스냅샷",
+        "paymentPromotions": promos,
+        "isDemo": False,
+    })
+    return history
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Update tracked product prices.")
+    parser.add_argument("--cached-map", help="JSON string mapping productId to local HTML file path")
+    parser.add_argument("--seed-demo-history", action="store_true", help="Seed sample historical dates for chart preview")
+    args = parser.parse_args()
+
+    cached_map = json.loads(args.cached_map) if args.cached_map else {}
+    with open(TRACKED_PATH, encoding="utf-8") as f:
+        tracked = json.load(f)
+
+    existing_map = load_existing()
+    updated_products = []
+
+    for item in tracked:
+        site = item["site"]
+        pid = str(item["productId"])
+        url = item["url"]
+        adapter = get_adapter(site)
+        cached_path = cached_map.get(pid)
+
+        print(f"[{site}] Fetching {pid} ({'cached' if cached_path else 'live'})...")
+        snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
+
+        prev = existing_map.get(snapshot["id"])
+        if args.seed_demo_history:
+            history = build_demo_history(snapshot)
+        elif prev and prev.get("history"):
+            history = list(prev["history"])
+            last = history[-1]
+            p = snapshot["pricing"]
+            if last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]:
+                history.append({
+                    "date": snapshot["snapshotDate"],
+                    "salePrice": p["salePrice"],
+                    "couponPrice": p["couponPrice"],
+                    "couponDcPrice": p["couponDcPrice"],
+                    "couponDiscount": p["couponDiscount"],
+                    "isLimitedDc": p["isLimitedDc"],
+                    "isLimitedCoupon": p["isLimitedCoupon"],
+                    "isPrePoint": p["isPrePoint"],
+                    "maxUsePointRate": p["maxUsePointRate"],
+                    "note": "가격 변동 감지",
+                    "paymentPromotions": snapshot.get("paymentPromotions", []),
+                    "isDemo": False,
+                })
+        else:
+            p = snapshot["pricing"]
+            history = [{
+                "date": snapshot["snapshotDate"],
+                "salePrice": p["salePrice"],
+                "couponPrice": p["couponPrice"],
+                "couponDcPrice": p["couponDcPrice"],
+                "couponDiscount": p["couponDiscount"],
+                "isLimitedDc": p["isLimitedDc"],
+                "isLimitedCoupon": p["isLimitedCoupon"],
+                "isPrePoint": p["isPrePoint"],
+                "maxUsePointRate": p["maxUsePointRate"],
+                "note": "최초 수집",
+                "paymentPromotions": snapshot.get("paymentPromotions", []),
+                "isDemo": False,
+            }]
+
+        snapshot["history"] = history
+        updated_products.append(snapshot)
+        print(
+            f"  -> {snapshot['brand']} | {snapshot['name']} | "
+            f"normal={snapshot['pricing']['normalPrice']:,} | "
+            f"sale={snapshot['pricing']['salePrice']:,} | "
+            f"coupon={snapshot['pricing']['couponPrice']:,} | "
+            f"img={'OK' if snapshot['image'] else 'NONE'}"
+        )
+
+    now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "generatedAt": now_iso,
+        "sites": [
+            {"id": "musinsa", "name": "무신사", "title": "무신사 최저가 추적"},
+            {"id": "oliveyoung", "name": "올리브영", "title": "올리브영 최저가 추적"},
+            {"id": "zigzag", "name": "지그재그", "title": "지그재그 최저가 추적"},
+            {"id": "all", "name": "전체", "title": "멀티 쇼핑몰 최저가 추적"},
+        ],
+        "products": updated_products,
+    }
+    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    print(f"\nSaved {len(updated_products)} live products to {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()
