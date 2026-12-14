@@ -16,6 +16,22 @@ const SITE_LOGOS = {
   </svg>`,
 };
 
+const SITE_FAVICONS = {
+  musinsa: { href: "assets/logos/favicon-musinsa.svg", type: "image/svg+xml" },
+  oliveyoung: { href: "assets/logos/oliveyoung.png", type: "image/png" },
+  zigzag: { href: "assets/logos/zigzag.png", type: "image/png" },
+  all: { href: "assets/logos/favicon-all.svg", type: "image/svg+xml" },
+};
+
+function updateFavicon(siteId) {
+  const info = SITE_FAVICONS[siteId] || SITE_FAVICONS.musinsa;
+  const link = document.getElementById("dynamic-favicon");
+  if (link) {
+    link.type = info.type;
+    link.href = info.href;
+  }
+}
+
 function getSiteLogoSVG(siteId) {
   return SITE_LOGOS[siteId] || SITE_LOGOS.all;
 }
@@ -88,6 +104,7 @@ function syncControlsUI() {
   const logoEl = document.getElementById("brand-logo");
   logoEl.innerHTML = getSiteLogoSVG(state.activeSite);
   logoEl.style.background = "transparent";
+  updateFavicon(state.activeSite);
 
   const isMusinsaAvailable = state.activeSite === "musinsa" || state.activeSite === "all";
   const grade = getCurrentGrade();
