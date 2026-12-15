@@ -40,6 +40,7 @@ const state = {
   products: [],
   sites: [],
   grades: [],
+  appConfig: { requestEndpointUrl: "" },
   generatedAt: "",
   activeSite: "musinsa",
   selectedBrands: null, // null = all selected; Set = multi-select (empty = none)
@@ -63,13 +64,17 @@ const state = {
 };
 
 async function init() {
-  const [productsRes, gradesRes] = await Promise.all([
+  const [productsRes, gradesRes, configRes] = await Promise.all([
     fetch("data/products.json", { cache: "no-store" }),
     fetch("data/config/musinsa_grades.json", { cache: "no-store" }),
+    fetch("data/config/app_config.json", { cache: "no-store" }).catch(() => null),
   ]);
 
   const productsData = await productsRes.json();
   const gradesData = await gradesRes.json();
+  if (configRes && configRes.ok) {
+    state.appConfig = await configRes.json();
+  }
 
   state.products = productsData.products || [];
   state.generatedAt = productsData.generatedAt || "";
@@ -483,22 +488,75 @@ function bindControls() {
     if (e.target === addModal) closeAdd();
   });
 
-  document.getElementById("submit-add-modal-btn").addEventListener("click", () => {
-    const site = document.getElementById("req-site").value;
-    const url = document.getElementById("req-url").value.trim();
-    if (!url || !url.startsWith("http")) {
+  // Auto-detect mall from pasted URL
+  const reqUrlInput = document.getElementById("req-url");
+  const reqDetectedEl = document.getElementById("req-detected-site");
+  const detectSiteFromUrl = (raw) => {
+    const u = String(raw || "").trim();
+    if (/^https?:\/\/(?:www\.|m\.)?musinsa\.com\/products\/\d+/i.test(u)) return "무신사 상품 링크 인식됨";
+    if (/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=A\d+/i.test(u))
+      return "올리브영 상품 링크 인식됨";
+    if (/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/\d+/i.test(u)) return "지그재그 상품 링크 인식됨";
+    return "";
+  };
+
+  reqUrlInput.addEventListener("input", () => {
+    const label = detectSiteFromUrl(reqUrlInput.value);
+    if (label) {
+      reqDetectedEl.textContent = `✓ ${label}`;
+      reqDetectedEl.style.display = "block";
+    } else {
+      reqDetectedEl.style.display = "none";
+    }
+  });
+
+  const submitBtn = document.getElementById("submit-add-modal-btn");
+  submitBtn.addEventListener("click", async () => {
+    const url = reqUrlInput.value.trim();
+    if (!detectSiteFromUrl(url)) {
       feedback.style.color = "var(--accent)";
-      feedback.textContent = "올바른 상품 URL을 입력해 주세요.";
+      feedback.textContent = "무신사 · 올리브영 · 지그재그 상품 상세 URL을 입력해 주세요.";
       feedback.style.display = "block";
       return;
     }
-    const issueTitle = encodeURIComponent(`[상품 추가 요청] ${site}`);
-    const issueBody = encodeURIComponent(`- 쇼핑몰: \`${site}\`\n- 상품 URL: ${url}\n\n다음 업데이트 주기에 추적 목록에 반영됩니다.`);
-    const issueUrl = `https://github.com/MainEpicenter/price-tracker/issues/new?title=${issueTitle}&body=${issueBody}`;
-    window.open(issueUrl, "_blank", "noopener,noreferrer");
-    feedback.style.color = "var(--green)";
-    feedback.textContent = "GitHub Issue 작성 창이 열렸습니다. Submit 버튼을 눌러 요청을 완료해 주세요!";
-    feedback.style.display = "block";
+
+    const endpoint = (state.appConfig?.requestEndpointUrl || "").trim();
+    if (!endpoint) {
+      feedback.style.color = "var(--amber)";
+      feedback.textContent = "아직 Google Apps Script 웹앱 URL이 설정되지 않았습니다. (docs/data/config/app_config.json 확인)";
+      feedback.style.display = "block";
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "요청 전송 중...";
+    feedback.style.display = "none";
+
+    try {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ url }),
+      });
+      const result = await resp.json();
+      if (result.ok) {
+        feedback.style.color = "var(--green)";
+        feedback.textContent = `✅ ${result.message || "요청이 접수되었습니다!"}`;
+        reqUrlInput.value = "";
+        reqDetectedEl.style.display = "none";
+      } else {
+        feedback.style.color = "var(--accent)";
+        feedback.textContent = result.error || "요청을 처리하지 못했습니다.";
+      }
+      feedback.style.display = "block";
+    } catch (err) {
+      feedback.style.color = "var(--accent)";
+      feedback.textContent = `전송 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.`;
+      feedback.style.display = "block";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "요청 보내기";
+    }
   });
 
   // ESC key closes open sheets

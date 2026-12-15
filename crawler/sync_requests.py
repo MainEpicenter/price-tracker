@@ -1,0 +1,111 @@
+"""
+라즈베리파이 / 로컬에서 Google Apps Script의 pending 상품 추가 요청을 가져와
+crawler/tracked_products.json에 자동 반영하는 스크립트 (모드 A: 완전 자동).
+
+사용 예시:
+  python crawler/sync_requests.py --run-update
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Dict, List
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+TRACKED_PATH = BASE_DIR / "crawler" / "tracked_products.json"
+ENV_PATH = BASE_DIR / ".env"
+
+
+def load_env_file() -> Dict[str, str]:
+    env = dict(os.environ)
+    if ENV_PATH.exists():
+        with open(ENV_PATH, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    return env
+
+
+def call_apps_script(base_url: str, params: Dict[str, str]) -> dict:
+    qs = urllib.parse.urlencode(params)
+    url = f"{base_url}?{qs}"
+    req = urllib.request.Request(url, headers={"User-Agent": "price-tracker-sync/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Sync pending product requests from Google Sheets.")
+    parser.add_argument("--max-add", type=int, default=10, help="Max new products to add per run (default: 10)")
+    parser.add_argument("--run-update", action="store_true", help="Run crawler/update.py after syncing")
+    args = parser.parse_args()
+
+    env = load_env_file()
+    script_url = env.get("APPS_SCRIPT_URL", "").strip()
+    secret = env.get("APPS_SCRIPT_SECRET", "").strip()
+
+    if not script_url or not secret:
+        print("Error: APPS_SCRIPT_URL and APPS_SCRIPT_SECRET must be set in .env or environment.")
+        sys.exit(1)
+
+    print("Fetching pending requests from Google Sheets...")
+    res = call_apps_script(script_url, {"action": "list", "key": secret})
+    if not res.get("ok"):
+        print(f"Apps Script error: {res.get('error')}")
+        sys.exit(1)
+
+    pending: List[dict] = res.get("items") or []
+    print(f"Found {len(pending)} pending request(s).")
+
+    with open(TRACKED_PATH, encoding="utf-8") as f:
+        tracked: List[dict] = json.load(f)
+
+    existing_keys = {(item["site"], str(item["productId"])) for item in tracked}
+    added_count = 0
+
+    for item in pending[: args.max_add]:
+        site = item["site"]
+        pid = str(item["productId"])
+        url = item["url"]
+        row = str(item["row"])
+
+        if (site, pid) in existing_keys:
+            print(f"  [skip duplicate] {site}:{pid} (row {row})")
+            call_apps_script(
+                script_url,
+                {"action": "mark", "key": secret, "row": row, "status": "duplicate", "note": "already tracked"},
+            )
+            continue
+
+        tracked.append({"site": site, "productId": pid, "url": url})
+        existing_keys.add((site, pid))
+        added_count += 1
+        print(f"  [added] {site}:{pid} -> {url}")
+
+        call_apps_script(
+            script_url,
+            {"action": "mark", "key": secret, "row": row, "status": "done", "note": "added to tracked_products.json"},
+        )
+
+    if added_count > 0:
+        with open(TRACKED_PATH, "w", encoding="utf-8") as f:
+            json.dump(tracked, f, ensure_ascii=False, indent=2)
+        print(f"\nAdded {added_count} new product(s) to {TRACKED_PATH}")
+    else:
+        print("\nNo new products added.")
+
+    if args.run_update:
+        print("\nRunning crawler/update.py...")
+        subprocess.run([sys.executable, str(BASE_DIR / "crawler" / "update.py")], check=True)
+
+
+if __name__ == "__main__":
+    main()
