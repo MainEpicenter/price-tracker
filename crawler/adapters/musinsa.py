@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from .base import SiteAdapter
+from .product_browser import open_product_page
 
 
 class MusinsaAdapter(SiteAdapter):
@@ -32,8 +33,18 @@ class MusinsaAdapter(SiteAdapter):
         html, status = res.stdout.rsplit("__HTTP_STATUS__:", 1)
         status = status.strip()
         if status != "200":
-            raise RuntimeError(f"Musinsa returned HTTP {status} for {url}")
+            # Fallback to standard Playwright Chromium (e.g. Linux curl TLS fingerprint differences)
+            return self._fetch_html_via_browser(url)
         return html
+
+    def _fetch_html_via_browser(self, url: str) -> str:
+        with open_product_page() as page:
+            response = page.goto(url, wait_until="domcontentloaded")
+            if response is None or not response.ok:
+                status = response.status if response else "no response"
+                raise RuntimeError(f"Musinsa returned HTTP {status} for {url}")
+            page.locator('script#__NEXT_DATA__').wait_for(state="attached", timeout=20_000)
+            return page.content()
 
     def _extract_next_data(self, html: str) -> Dict[str, Any]:
         m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html)

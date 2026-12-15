@@ -42,7 +42,11 @@ class ZigzagAdapter(SiteAdapter):
                 status = response.status if response else "응답 없음"
                 raise RuntimeError(f"지그재그 상품 페이지를 열 수 없습니다 ({status}).")
 
-            page.locator(PRODUCT_NAME).first.wait_for()
+            try:
+                page.locator(PRODUCT_NAME).first.wait_for(timeout=25_000)
+            except Exception:
+                # If SPA hydration is slow on Raspberry Pi, wait briefly for JSON-LD script in DOM
+                page.locator('script[type="application/ld+json"]').first.wait_for(state="attached", timeout=15_000)
             product = None
             for script in page.locator('script[type="application/ld+json"]').all_text_contents():
                 try:

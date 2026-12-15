@@ -124,7 +124,8 @@ def main():
                 print(f"  ! Failed ({exc}); keeping previous snapshot for {site}_{pid}")
                 updated_products.append(prev)
                 continue
-            raise
+            print(f"  ! Failed ({exc}); skipping new product {site}_{pid} for now")
+            continue
 
         prev = existing_map.get(snapshot["id"])
         if args.seed_demo_history:

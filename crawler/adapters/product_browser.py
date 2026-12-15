@@ -21,7 +21,7 @@ def open_product_page() -> Iterator[Page]:
         try:
             context = browser.new_context(user_agent=WINDOWS_USER_AGENT)
             page = context.new_page()
-            page.set_default_timeout(15_000)
+            page.set_default_timeout(30_000)
             yield page
         finally:
             browser.close()
