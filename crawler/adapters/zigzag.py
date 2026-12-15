@@ -86,10 +86,12 @@ class ZigzagAdapter(SiteAdapter):
                 if "첫구매" in row_text:
                     # Exclude new-user-only first-purchase coupon
                     continue
-                if "쿠폰" in row_text:
+                if any(kw in row_text for kw in ("쿠폰", "혜택", "최저가")):
                     coupon_price = amount
-                else:
+                elif not sale_price:
                     sale_price = amount
+                else:
+                    coupon_price = amount
 
             offer = product.get("offers") or {}
             offer_price = _parse_won(offer.get("price")) if offer.get("priceCurrency") == "KRW" else 0
