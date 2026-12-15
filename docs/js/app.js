@@ -85,7 +85,7 @@ const state = {
     gradeLevel: 4,
     usePoints: true,
     maxPointsLimit: "",
-    usePrePoint: false,
+    usePrePoint: true,
     usePaymentPromo: true,
     selectedPromoCodeByProduct: {},
   },
