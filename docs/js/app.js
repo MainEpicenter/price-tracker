@@ -296,12 +296,9 @@ function syncControlsUI() {
   qGrade.classList.toggle("active", state.settings.gradeLevel > 0);
 
   const qPoints = document.getElementById("qpill-points");
-  const ptsName =
-    state.activeSite === "oliveyoung"
-      ? "CJ포인트"
-      : state.activeSite === "zigzag"
-        ? "Z포인트"
-        : "적립금";
+  const showPointsPill = state.activeSite !== "zigzag";
+  qPoints.style.display = showPointsPill ? "inline-flex" : "none";
+  const ptsName = state.activeSite === "oliveyoung" ? "CJ포인트" : "적립금";
   const limitSuffix =
     state.settings.usePoints && state.settings.maxPointsLimit
       ? ` (${Number(state.settings.maxPointsLimit).toLocaleString()}원)`

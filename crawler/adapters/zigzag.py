@@ -66,8 +66,12 @@ class ZigzagAdapter(SiteAdapter):
             sale_price = 0
             coupon_price = 0
             for row in page.locator(PRICE_ROWS).filter(visible=True).all():
+                row_text = row.inner_text()
                 amount = _parse_won(row.locator(":scope > span").first.inner_text())
-                if "쿠폰" in row.inner_text():
+                if "첫구매" in row_text:
+                    # Exclude new-user-only first-purchase coupon
+                    continue
+                if "쿠폰" in row_text:
                     coupon_price = amount
                 else:
                     sale_price = amount
@@ -141,9 +145,9 @@ class ZigzagAdapter(SiteAdapter):
                 "couponPrice": final_coupon_price,
                 "isLimitedDc": True,
                 "isLimitedCoupon": coupon_dc_price == 0,
-                "isRestictedUsePoint": False,
+                "isRestictedUsePoint": True,
                 "isPrePoint": False,
-                "maxUsePointRate": 0.05,
+                "maxUsePointRate": 0.0,
             },
             "paymentPromotions": [],
             "snapshotDate": today_str,
