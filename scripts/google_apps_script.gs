@@ -102,20 +102,22 @@ function resolveShortUrl_(rawUrl) {
       const resp = UrlFetchApp.fetch(current, {
         followRedirects: false,
         muteHttpExceptions: true,
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-        },
       });
       const code = resp.getResponseCode();
-      const headers = resp.getAllHeaders();
-      const loc = headers.Location || headers.location;
+      const headers = resp.getAllHeaders() || {};
+      let loc = null;
+      for (const k in headers) {
+        if (String(k).toLowerCase() === "location") {
+          loc = headers[k];
+          break;
+        }
+      }
       if (code >= 300 && code < 400 && loc) {
         current = Array.isArray(loc) ? loc[0] : String(loc);
         continue;
       }
       // Also handle JS/HTML redirectors like oy.run (window.__SERVER_DATA__={"targetUrl":"..."})
-      const body = resp.getContentText();
+      const body = resp.getContentText() || "";
       const targetMatch = body.match(/"targetUrl"\s*:\s*"(https?:[^"]+)"/i);
       if (targetMatch) {
         current = targetMatch[1].replace(/\\\//g, "/");
