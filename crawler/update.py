@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List
@@ -104,15 +105,26 @@ def main():
     existing_map = load_existing()
     updated_products = []
 
-    for item in tracked:
+    for idx, item in enumerate(tracked):
         site = item["site"]
         pid = str(item["productId"])
         url = item["url"]
         adapter = get_adapter(site)
         cached_path = cached_map.get(pid)
 
+        if idx > 0 and not cached_path:
+            time.sleep(1.5)
+
         print(f"[{site}] Fetching {pid} ({'cached' if cached_path else 'live'})...")
-        snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
+        try:
+            snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
+        except Exception as exc:
+            prev = existing_map.get(f"{site}_{pid}")
+            if prev:
+                print(f"  ! Failed ({exc}); keeping previous snapshot for {site}_{pid}")
+                updated_products.append(prev)
+                continue
+            raise
 
         prev = existing_map.get(snapshot["id"])
         if args.seed_demo_history:

@@ -9,7 +9,12 @@ from .base import SiteAdapter
 from .product_browser import open_product_page
 
 TITLE = 'h3[class*="GoodsDetailInfo_title__"]'
-BRAND = 'a[class*="GoodsDetailInfo_brand__"], span[class*="GoodsDetailInfo_brand__"]'
+BRAND = (
+    'button[class*="TopUtils_btn-brand__"], '
+    'a[class*="TopUtils_btn-brand__"], '
+    'a[class*="GoodsDetailInfo_brand__"], '
+    'span[class*="GoodsDetailInfo_brand__"]'
+)
 ORIGINAL_PRICE = '[data-qa-name="text-product-original-price"]'
 DISPLAY_PRICE = (
     '[data-qa-name="text-product-discount-price"], '

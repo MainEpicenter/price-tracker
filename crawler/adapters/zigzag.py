@@ -9,6 +9,7 @@ from .product_browser import open_product_page
 
 PRODUCT_PATH = re.compile(r"/catalog/products/([0-9]+)/?")
 PRODUCT_NAME = '[data-pdp-slot="product-name"]'
+SHOP_INFO = '[data-pdp-slot="shop-info-row"]'
 ORIGINAL_PRICE = ".e1ce5phv2"
 PRICE_ROWS = ".e10xzmw00 > .efwjtfn0"
 
@@ -78,13 +79,24 @@ class ZigzagAdapter(SiteAdapter):
             final_coupon_price = coupon_price if (coupon_price and coupon_price < sale_price) else sale_price
             coupon_dc_price = max(0, sale_price - final_coupon_price)
 
-            brand_obj = product.get("brand")
-            if isinstance(brand_obj, dict):
-                brand = brand_obj.get("name") or ""
-            elif isinstance(brand_obj, str):
-                brand = brand_obj
-            else:
-                brand = "지그재그"
+            # Extract real store/brand name from shop-info-row slot
+            shop_loc = page.locator(SHOP_INFO)
+            brand = ""
+            if shop_loc.count():
+                raw_shop = (shop_loc.first.text_content() or "").strip()
+                brand = raw_shop.splitlines()[0].strip() if raw_shop else ""
+
+            if not brand:
+                brand_obj = product.get("brand")
+                if isinstance(brand_obj, dict):
+                    brand = brand_obj.get("name") or ""
+                elif isinstance(brand_obj, str):
+                    brand = brand_obj
+                else:
+                    brand = "지그재그"
+
+            name_loc = page.locator(PRODUCT_NAME).filter(visible=True)
+            clean_name = name_loc.first.inner_text().strip() if name_loc.count() else product["name"]
 
             images = product.get("image") or []
             if isinstance(images, str):
@@ -107,7 +119,7 @@ class ZigzagAdapter(SiteAdapter):
             "productId": goods_no,
             "url": parts.geturl(),
             "brand": brand,
-            "name": product["name"],
+            "name": clean_name,
             "image": thumb,
             "category": "FASHION",
             "updatedAt": now_iso,

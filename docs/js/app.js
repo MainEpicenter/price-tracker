@@ -42,6 +42,8 @@ const state = {
   grades: [],
   generatedAt: "",
   activeSite: "musinsa",
+  activeBrand: "ALL",
+  searchQuery: "",
   settings: {
     gradeLevel: 4, // Default LV.4 브론즈
     usePoints: true,
@@ -75,6 +77,7 @@ async function init() {
   state.grades = gradesData.grades || [];
 
   renderSiteTabs();
+  renderBrandFilterBar();
   renderGradeGrid();
   syncControlsUI();
   bindControls();
@@ -85,10 +88,66 @@ function getCurrentGrade() {
   return state.grades.find((g) => g.level === Number(state.settings.gradeLevel)) || state.grades[0];
 }
 
-function getFilteredProducts() {
+function getSiteProducts() {
   return state.activeSite === "all"
     ? state.products
     : state.products.filter((p) => p.site === state.activeSite);
+}
+
+function getFilteredProducts() {
+  let list = getSiteProducts();
+  if (state.activeBrand && state.activeBrand !== "ALL") {
+    list = list.filter((p) => (p.brand || "").trim() === state.activeBrand);
+  }
+  const q = state.searchQuery.trim().toLowerCase();
+  if (q) {
+    list = list.filter((p) => {
+      const hay = `${p.brand || ""} ${p.name || ""} ${p.siteName || ""} ${p.productId || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+  return list;
+}
+
+function renderBrandFilterBar() {
+  const bar = document.getElementById("brand-filter-bar");
+  if (!bar) return;
+
+  const siteProducts = getSiteProducts();
+  const counts = new Map();
+  siteProducts.forEach((p) => {
+    const b = (p.brand || "").trim();
+    if (!b) return;
+    counts.set(b, (counts.get(b) || 0) + 1);
+  });
+
+  // Reset activeBrand if not present in current site
+  if (state.activeBrand !== "ALL" && !counts.has(state.activeBrand)) {
+    state.activeBrand = "ALL";
+  }
+
+  const brands = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "ko"));
+  const pills = [
+    `<button class="brand-pill ${state.activeBrand === "ALL" ? "active" : ""}" data-brand="ALL" type="button">
+      전체 브랜드 <span class="brand-pill-cnt">${siteProducts.length}</span>
+    </button>`,
+    ...brands.map(
+      ([brand, cnt]) =>
+        `<button class="brand-pill ${state.activeBrand === brand ? "active" : ""}" data-brand="${brand.replace(/"/g, "&quot;")}" type="button">
+          ${brand} <span class="brand-pill-cnt">${cnt}</span>
+        </button>`
+    ),
+  ];
+  bar.innerHTML = pills.join("");
+
+  bar.querySelectorAll(".brand-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeBrand = btn.dataset.brand;
+      renderBrandFilterBar();
+      syncControlsUI();
+      renderProducts();
+    });
+  });
 }
 
 function syncControlsUI() {
@@ -173,7 +232,9 @@ function renderSiteTabs() {
   tabsEl.querySelectorAll(".site-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.activeSite = btn.dataset.site;
+      state.activeBrand = "ALL";
       renderSiteTabs();
+      renderBrandFilterBar();
       syncControlsUI();
       renderProducts();
     });
@@ -213,6 +274,27 @@ function bindControls() {
   document.getElementById("apply-settings-btn").addEventListener("click", closeSettings);
   settingsSheet.addEventListener("click", (e) => {
     if (e.target === settingsSheet) closeSettings();
+  });
+
+  // Search input & clear button
+  const searchInput = document.getElementById("search-input");
+  const searchClear = document.getElementById("search-clear-btn");
+  const syncSearchClear = () => {
+    searchClear.classList.toggle("visible", Boolean(state.searchQuery));
+  };
+  searchInput.addEventListener("input", (e) => {
+    state.searchQuery = e.target.value;
+    syncSearchClear();
+    syncControlsUI();
+    renderProducts();
+  });
+  searchClear.addEventListener("click", () => {
+    state.searchQuery = "";
+    searchInput.value = "";
+    syncSearchClear();
+    syncControlsUI();
+    renderProducts();
+    searchInput.focus();
   });
 
   // One-thumb quick toggles
@@ -317,9 +399,43 @@ function renderProducts() {
     grade: getCurrentGrade(),
   };
 
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-title">조건에 맞는 상품이 없습니다</div>
+        <div class="empty-sub">다른 검색어나 브랜드, 또는 '전체' 탭에서 찾아보세요.</div>
+        <button class="icon-pill-btn primary" id="reset-filters-btn" type="button">검색 · 브랜드 초기화</button>
+      </div>
+    `;
+    const resetFiltersBtn = document.getElementById("reset-filters-btn");
+    if (resetFiltersBtn) {
+      resetFiltersBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        state.activeBrand = "ALL";
+        const si = document.getElementById("search-input");
+        if (si) si.value = "";
+        document.getElementById("search-clear-btn")?.classList.remove("visible");
+        renderBrandFilterBar();
+        syncControlsUI();
+        renderProducts();
+      });
+    }
+    return;
+  }
+
   container.innerHTML = filtered
     .map((product) => buildProductCardHTML(product, calcSettings))
     .join("");
+
+  container.querySelectorAll("[data-card-brand]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const b = btn.dataset.cardBrand;
+      state.activeBrand = state.activeBrand === b ? "ALL" : b;
+      renderBrandFilterBar();
+      syncControlsUI();
+      renderProducts();
+    });
+  });
 
   filtered.forEach((product) => {
     // Card sub-tabs
@@ -487,7 +603,12 @@ function buildProductCardHTML(product, calcSettings) {
 
           <div class="product-summary">
             <div class="brand-row">
-              <span class="product-brand">${product.brand}</span>
+              <button
+                class="brand-tag-btn ${state.activeBrand === product.brand ? "active" : ""}"
+                data-card-brand="${(product.brand || "").replace(/"/g, "&quot;")}"
+                type="button"
+                title="클릭하여 '${product.brand}' 브랜드만 보기"
+              >${product.brand}</button>
               <a class="ext-link" href="${product.url}" target="_blank" rel="noopener noreferrer">상품 보기 ↗</a>
             </div>
             <h2 class="product-name">${product.name}</h2>
