@@ -47,7 +47,7 @@ const state = {
   searchOpen: false,
   lowestOnly: false,
   sortBy: "default",
-  viewMode: "list", // 'list' | 'grid'
+  viewMode: "grid", // 'list' | 'grid'
   activeDetailProductId: null,
   settings: {
     gradeLevel: 4,
