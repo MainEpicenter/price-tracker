@@ -140,6 +140,10 @@ class MusinsaAdapter(SiteAdapter):
         now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
         today_str = datetime.now().strftime("%Y-%m-%d")
 
+        is_sold_out = bool(detail_data.get("isOutOfStock")) or str(
+            detail_data.get("goodsSaleType") or ""
+        ).upper() in {"SOLDOUT", "SOLD_OUT", "STOP_SALE"}
+
         return {
             "id": f"musinsa_{product_id}",
             "site": self.site_id,
@@ -150,6 +154,8 @@ class MusinsaAdapter(SiteAdapter):
             "name": detail_data.get("goodsNm") or "",
             "image": thumb,
             "category": detail_data.get("optKindCd") or "",
+            "isSoldOut": is_sold_out,
+            "soldOutLabel": "품절" if is_sold_out else "",
             "updatedAt": now_iso,
             "pricing": {
                 "normalPrice": normal_price,

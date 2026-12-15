@@ -84,6 +84,18 @@ class OliveYoungAdapter(SiteAdapter):
             ).evaluate_all("images => [...new Set(images.map(image => image.src))]")
             thumb = images[0] if images else ""
 
+            # Detect sold-out / temporarily out-of-stock buttons
+            page.wait_for_timeout(1200)
+            btn_texts = [t.strip() for t in page.locator("button").all_inner_texts() if t and t.strip()]
+            is_sold_out = False
+            sold_out_label = ""
+            if any("일시품절" in t for t in btn_texts):
+                is_sold_out = True
+                sold_out_label = "일시품절"
+            elif any(t == "품절" or "품절된 상품" in t for t in btn_texts):
+                is_sold_out = True
+                sold_out_label = "품절"
+
         now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
         today_str = datetime.now().strftime("%Y-%m-%d")
 
@@ -97,6 +109,8 @@ class OliveYoungAdapter(SiteAdapter):
             "name": name,
             "image": thumb,
             "category": "BEAUTY",
+            "isSoldOut": is_sold_out,
+            "soldOutLabel": sold_out_label,
             "updatedAt": now_iso,
             "pricing": {
                 "normalPrice": normal_price,

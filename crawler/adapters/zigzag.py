@@ -113,6 +113,9 @@ class ZigzagAdapter(SiteAdapter):
             else 0
         )
 
+        availability = str(offer.get("availability") or "").lower()
+        is_sold_out = "outofstock" in availability or "soldout" in availability
+
         now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
         today_str = datetime.now().strftime("%Y-%m-%d")
 
@@ -126,6 +129,8 @@ class ZigzagAdapter(SiteAdapter):
             "name": clean_name,
             "image": thumb,
             "category": "FASHION",
+            "isSoldOut": is_sold_out,
+            "soldOutLabel": "품절" if is_sold_out else "",
             "updatedAt": now_iso,
             "pricing": {
                 "normalPrice": original_price,

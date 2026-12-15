@@ -103,6 +103,13 @@ function resolveShortUrl_(rawUrl) {
         current = Array.isArray(loc) ? loc[0] : String(loc);
         continue;
       }
+      // Also handle JS/HTML redirectors like oy.run (window.__SERVER_DATA__={"targetUrl":"..."})
+      const body = resp.getContentText();
+      const targetMatch = body.match(/"targetUrl"\s*:\s*"(https?:[^"]+)"/i);
+      if (targetMatch) {
+        current = targetMatch[1].replace(/\\\//g, "/");
+        continue;
+      }
       break;
     } catch (e) {
       break;

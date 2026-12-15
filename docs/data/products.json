@@ -290,7 +290,9 @@
           ],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     },
     {
       "id": "musinsa_2782655",
@@ -559,7 +561,9 @@
           ],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     },
     {
       "id": "musinsa_2098325",
@@ -828,7 +832,9 @@
           ],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     },
     {
       "id": "oliveyoung_A000000232189",
@@ -871,7 +877,9 @@
           "paymentPromotions": [],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": true,
+      "soldOutLabel": "일시품절"
     },
     {
       "id": "oliveyoung_A000001001861",
@@ -914,7 +922,9 @@
           "paymentPromotions": [],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     },
     {
       "id": "zigzag_156401940",
@@ -957,7 +967,9 @@
           "paymentPromotions": [],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     },
     {
       "id": "zigzag_171067680",
@@ -1000,7 +1012,9 @@
           "paymentPromotions": [],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     },
     {
       "id": "musinsa_7814311",
@@ -1269,7 +1283,9 @@
           ],
           "isDemo": false
         }
-      ]
+      ],
+      "isSoldOut": false,
+      "soldOutLabel": ""
     }
   ]
 }

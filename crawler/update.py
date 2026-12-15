@@ -127,6 +127,10 @@ def main():
             print(f"  ! Failed ({exc}); skipping new product {site}_{pid} for now")
             continue
 
+        now_dt = datetime.now()
+        time_str = now_dt.strftime("%H:%M")
+        slot_str = "오전" if now_dt.hour < 12 else "오후"
+
         prev = existing_map.get(snapshot["id"])
         if args.seed_demo_history:
             history = build_demo_history(snapshot)
@@ -135,8 +139,15 @@ def main():
             last = history[-1]
             p = snapshot["pricing"]
             if last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]:
+                diff_note = (
+                    f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                    if last.get("date") == snapshot["snapshotDate"]
+                    else "가격 변동 감지"
+                )
                 history.append({
                     "date": snapshot["snapshotDate"],
+                    "time": time_str,
+                    "slot": slot_str,
                     "salePrice": p["salePrice"],
                     "couponPrice": p["couponPrice"],
                     "couponDcPrice": p["couponDcPrice"],
@@ -145,7 +156,7 @@ def main():
                     "isLimitedCoupon": p["isLimitedCoupon"],
                     "isPrePoint": p["isPrePoint"],
                     "maxUsePointRate": p["maxUsePointRate"],
-                    "note": "가격 변동 감지",
+                    "note": diff_note,
                     "paymentPromotions": snapshot.get("paymentPromotions", []),
                     "isDemo": False,
                 })
@@ -153,6 +164,8 @@ def main():
             p = snapshot["pricing"]
             history = [{
                 "date": snapshot["snapshotDate"],
+                "time": time_str,
+                "slot": slot_str,
                 "salePrice": p["salePrice"],
                 "couponPrice": p["couponPrice"],
                 "couponDcPrice": p["couponDcPrice"],

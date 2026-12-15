@@ -418,6 +418,28 @@ body.sheet-open {
   opacity: 0.8;
 }
 
+.hide-soldout-btn {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.hide-soldout-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
 .toolbar-right {
   display: flex;
   align-items: center;
@@ -505,6 +527,57 @@ body.sheet-open {
 
 .compact-card:hover {
   box-shadow: 0 4px 16px rgba(25, 31, 40, 0.08);
+}
+
+.compact-card.sold-out {
+  opacity: 0.72;
+}
+
+.soldout-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(25, 31, 40, 0.52);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.soldout-pill {
+  background: rgba(17, 24, 39, 0.9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: -0.2px;
+}
+
+.soldout-banner {
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  color: #374151;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.price-diff {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.price-diff-down {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.price-diff-up {
+  background: var(--surface-muted);
+  color: var(--text-muted);
 }
 
 /* List Layout */
