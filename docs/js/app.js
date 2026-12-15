@@ -42,7 +42,7 @@ function parseSupportedUrl(raw) {
   if (m) return { site: "musinsa", productId: m[1], label: "무신사 상품 링크 인식됨" };
   m = u.match(/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=(A\d+)/i);
   if (m) return { site: "oliveyoung", productId: m[1].toUpperCase(), label: "올리브영 상품 링크 인식됨" };
-  m = u.match(/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/(\d+)/i);
+  m = u.match(/^https?:\/\/(?:www\.|store\.)?zigzag\.kr\/(?:app\/)?(?:catalog\/products|p)\/(\d+)/i);
   if (m) return { site: "zigzag", productId: m[1], label: "지그재그 상품 링크 인식됨" };
   return null;
 }

@@ -64,8 +64,19 @@ function parseProductUrl_(rawUrl) {
     };
   }
 
-  // 3. 지그재그: https://zigzag.kr/catalog/products/156401940
-  m = url.match(/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/(\d+)/i);
+  // 3. 지그재그:
+  //    - https://zigzag.kr/catalog/products/156401940
+  //    - https://zigzag.kr/p/171067680
+  //    - https://abr.ge/@zigzag/sharelink?...catalog_product_id=171067680...
+  let decoded = url;
+  try {
+    decoded = decodeURIComponent(url);
+  } catch (e) {}
+
+  m = decoded.match(/https?:\/\/(?:www\.|store\.)?zigzag\.kr\/(?:app\/)?(?:catalog\/products|p)\/(\d+)/i);
+  if (!m && /zigzag/i.test(decoded)) {
+    m = decoded.match(/catalog_product_id=(\d+)/i);
+  }
   if (m) {
     return {
       site: "zigzag",
