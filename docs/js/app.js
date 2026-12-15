@@ -42,7 +42,7 @@ const state = {
   grades: [],
   generatedAt: "",
   activeSite: "musinsa",
-  activeBrand: "ALL",
+  selectedBrands: null, // null = all brands selected; Set<string> = explicit multi-select (empty Set = none selected)
   searchQuery: "",
   settings: {
     gradeLevel: 4, // Default LV.4 브론즈
@@ -94,10 +94,43 @@ function getSiteProducts() {
     : state.products.filter((p) => p.site === state.activeSite);
 }
 
+function getSiteBrandCounts() {
+  const siteProducts = getSiteProducts();
+  const counts = new Map();
+  siteProducts.forEach((p) => {
+    const b = (p.brand || "").trim();
+    if (!b) return;
+    counts.set(b, (counts.get(b) || 0) + 1);
+  });
+  return counts;
+}
+
+function isBrandSelected(brand) {
+  if (state.selectedBrands === null) return false;
+  return state.selectedBrands.has(brand);
+}
+
+function toggleBrandSelection(brand) {
+  const counts = getSiteBrandCounts();
+  const allBrands = Array.from(counts.keys());
+
+  if (state.selectedBrands === null) {
+    // From "All" mode, start multi-select with this brand
+    state.selectedBrands = new Set([brand]);
+  } else if (state.selectedBrands.has(brand)) {
+    state.selectedBrands.delete(brand);
+  } else {
+    state.selectedBrands.add(brand);
+    if (allBrands.length > 0 && state.selectedBrands.size === allBrands.length) {
+      state.selectedBrands = null;
+    }
+  }
+}
+
 function getFilteredProducts() {
   let list = getSiteProducts();
-  if (state.activeBrand && state.activeBrand !== "ALL") {
-    list = list.filter((p) => (p.brand || "").trim() === state.activeBrand);
+  if (state.selectedBrands !== null) {
+    list = list.filter((p) => state.selectedBrands.has((p.brand || "").trim()));
   }
   const q = state.searchQuery.trim().toLowerCase();
   if (q) {
@@ -114,35 +147,40 @@ function renderBrandFilterBar() {
   if (!bar) return;
 
   const siteProducts = getSiteProducts();
-  const counts = new Map();
-  siteProducts.forEach((p) => {
-    const b = (p.brand || "").trim();
-    if (!b) return;
-    counts.set(b, (counts.get(b) || 0) + 1);
-  });
+  const counts = getSiteBrandCounts();
 
-  // Reset activeBrand if not present in current site
-  if (state.activeBrand !== "ALL" && !counts.has(state.activeBrand)) {
-    state.activeBrand = "ALL";
+  // Keep only brands valid in the current site
+  if (state.selectedBrands !== null) {
+    const valid = new Set(Array.from(state.selectedBrands).filter((b) => counts.has(b)));
+    state.selectedBrands = valid;
   }
 
+  const isAll = state.selectedBrands === null;
+  const isNone = state.selectedBrands !== null && state.selectedBrands.size === 0;
   const brands = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "ko"));
+
   const pills = [
-    `<button class="brand-pill ${state.activeBrand === "ALL" ? "active" : ""}" data-brand="ALL" type="button">
-      전체 브랜드 <span class="brand-pill-cnt">${siteProducts.length}</span>
+    `<button class="brand-pill ${isAll ? "active" : ""}" data-brand="__ALL__" type="button" title="${isAll ? "한 번 더 누르면 모두 제외됩니다" : "전체 브랜드 선택"}">
+      ${isNone ? "전체 선택" : "전체 브랜드"} <span class="brand-pill-cnt">${isAll ? siteProducts.length : state.selectedBrands.size}</span>
     </button>`,
-    ...brands.map(
-      ([brand, cnt]) =>
-        `<button class="brand-pill ${state.activeBrand === brand ? "active" : ""}" data-brand="${brand.replace(/"/g, "&quot;")}" type="button">
+    ...brands.map(([brand, cnt]) => {
+      const active = isBrandSelected(brand);
+      return `<button class="brand-pill ${active ? "active" : ""}" data-brand="${brand.replace(/"/g, "&quot;")}" type="button">
           ${brand} <span class="brand-pill-cnt">${cnt}</span>
-        </button>`
-    ),
+        </button>`;
+    }),
   ];
   bar.innerHTML = pills.join("");
 
   bar.querySelectorAll(".brand-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.activeBrand = btn.dataset.brand;
+      const target = btn.dataset.brand;
+      if (target === "__ALL__") {
+        // If all selected -> clear all (none); otherwise -> select all
+        state.selectedBrands = state.selectedBrands === null ? new Set() : null;
+      } else {
+        toggleBrandSelection(target);
+      }
       renderBrandFilterBar();
       syncControlsUI();
       renderProducts();
@@ -232,7 +270,7 @@ function renderSiteTabs() {
   tabsEl.querySelectorAll(".site-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.activeSite = btn.dataset.site;
-      state.activeBrand = "ALL";
+      state.selectedBrands = null;
       renderSiteTabs();
       renderBrandFilterBar();
       syncControlsUI();
@@ -400,18 +438,19 @@ function renderProducts() {
   };
 
   if (filtered.length === 0) {
+    const isNoneBrand = state.selectedBrands !== null && state.selectedBrands.size === 0;
     container.innerHTML = `
       <div class="empty-state">
-        <div class="empty-title">조건에 맞는 상품이 없습니다</div>
-        <div class="empty-sub">다른 검색어나 브랜드, 또는 '전체' 탭에서 찾아보세요.</div>
-        <button class="icon-pill-btn primary" id="reset-filters-btn" type="button">검색 · 브랜드 초기화</button>
+        <div class="empty-title">${isNoneBrand ? "선택된 브랜드가 없습니다" : "조건에 맞는 상품이 없습니다"}</div>
+        <div class="empty-sub">${isNoneBrand ? "상단에서 보고 싶은 브랜드를 선택하거나 전체 선택을 눌러주세요." : "다른 검색어나 브랜드, 또는 '전체' 탭에서 찾아보세요."}</div>
+        <button class="icon-pill-btn primary" id="reset-filters-btn" type="button">전체 브랜드 보기</button>
       </div>
     `;
     const resetFiltersBtn = document.getElementById("reset-filters-btn");
     if (resetFiltersBtn) {
       resetFiltersBtn.addEventListener("click", () => {
         state.searchQuery = "";
-        state.activeBrand = "ALL";
+        state.selectedBrands = null;
         const si = document.getElementById("search-input");
         if (si) si.value = "";
         document.getElementById("search-clear-btn")?.classList.remove("visible");
@@ -429,8 +468,7 @@ function renderProducts() {
 
   container.querySelectorAll("[data-card-brand]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const b = btn.dataset.cardBrand;
-      state.activeBrand = state.activeBrand === b ? "ALL" : b;
+      toggleBrandSelection(btn.dataset.cardBrand);
       renderBrandFilterBar();
       syncControlsUI();
       renderProducts();
@@ -604,10 +642,10 @@ function buildProductCardHTML(product, calcSettings) {
           <div class="product-summary">
             <div class="brand-row">
               <button
-                class="brand-tag-btn ${state.activeBrand === product.brand ? "active" : ""}"
+                class="brand-tag-btn ${isBrandSelected(product.brand) ? "active" : ""}"
                 data-card-brand="${(product.brand || "").replace(/"/g, "&quot;")}"
                 type="button"
-                title="클릭하여 '${product.brand}' 브랜드만 보기"
+                title="클릭하여 '${product.brand}' 브랜드 선택/해제"
               >${product.brand}</button>
               <a class="ext-link" href="${product.url}" target="_blank" rel="noopener noreferrer">상품 보기 ↗</a>
             </div>
@@ -768,6 +806,9 @@ function renderPriceChart(product, calcSettings) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: false,
+      animations: { colors: false, x: false, y: false },
+      transitions: { active: { animation: { duration: 0 } } },
       interaction: { mode: "index", intersect: false },
       onClick: (_evt, elements) => {
         if (!elements || !elements.length) return;
