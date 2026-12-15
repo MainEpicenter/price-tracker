@@ -992,9 +992,9 @@
         "couponPrice": 55920,
         "isLimitedDc": true,
         "isLimitedCoupon": false,
-        "isRestictedUsePoint": true,
+        "isRestictedUsePoint": false,
         "isPrePoint": false,
-        "maxUsePointRate": 0.0
+        "maxUsePointRate": 0.03
       },
       "paymentPromotions": [],
       "snapshotDate": "2026-12-15",
@@ -1008,7 +1008,7 @@
           "isLimitedDc": true,
           "isLimitedCoupon": false,
           "isPrePoint": false,
-          "maxUsePointRate": 0.0,
+          "maxUsePointRate": 0.03,
           "note": "오늘 실측 스냅샷",
           "paymentPromotions": [],
           "isDemo": false

@@ -60,12 +60,16 @@ const floor10 = (n) => Math.floor(Math.max(0, n) / 10) * 10;
   const gradeDiscount = gradeDiscountEligible ? floor10(afterCoupon * grade.discountRate) : 0;
   const afterGrade = Math.max(0, afterCoupon - gradeDiscount);
 
-  // 3. Reward points usage (Musinsa: applied after grade discount, floored to 10원)
+  // 3. Reward points / mileage usage
+  // - Musinsa: applied after grade discount, floored to 10원
+  // - Zigzag: applied on salePrice (before coupon), floored to 10원 (e.g. 29,900 * 3% = 897 -> 890원)
   const pointsEligible = !p.isRestictedUsePoint && maxUsePointRate > 0;
   const maxUsablePoints = pointsEligible
     ? product.site === "musinsa"
       ? floor10(afterGrade * maxUsePointRate)
-      : Math.floor(afterGrade * maxUsePointRate)
+      : product.site === "zigzag"
+        ? floor10(salePrice * maxUsePointRate)
+        : Math.floor(afterGrade * maxUsePointRate)
     : 0;
 
   let usedPoints = 0;
@@ -76,7 +80,8 @@ const floor10 = (n) => Math.floor(Math.max(0, n) / 10) * 10;
       !Number.isNaN(Number(settings.maxPointsLimit))
     ) {
       const cap = Math.max(0, Number(settings.maxPointsLimit));
-      usedPoints = Math.min(maxUsablePoints, product.site === "musinsa" ? floor10(cap) : cap);
+      const needsFloor10 = product.site === "musinsa" || product.site === "zigzag";
+      usedPoints = Math.min(maxUsablePoints, needsFloor10 ? floor10(cap) : cap);
     } else {
       usedPoints = maxUsablePoints;
     }

@@ -123,6 +123,26 @@ class ZigzagAdapter(SiteAdapter):
             name_loc = page.locator(PRODUCT_NAME).filter(visible=True)
             clean_name = name_loc.first.inner_text().strip() if name_loc.count() else product["name"]
 
+            # Click "예상 최저가" accordion if present to detect mileage usability & rate (e.g. 사용한도: 기본 3%)
+            max_mileage_rate = 0.0
+            is_mileage_restricted = True
+            page.wait_for_timeout(1200)
+            est_btn = page.get_by_text("예상 최저가").first
+            if est_btn.count():
+                try:
+                    est_btn.click(timeout=3000)
+                    page.wait_for_timeout(600)
+                    expanded_text = page.locator("body").inner_text()
+                    m_rate = re.search(r"사용한도\s*:\s*기본\s*([0-9]+(?:\.[0-9]+)?)%", expanded_text)
+                    if m_rate:
+                        max_mileage_rate = round(float(m_rate.group(1)) / 100.0, 4)
+                        is_mileage_restricted = max_mileage_rate <= 0.0
+                    elif "보유 마일리지" in expanded_text:
+                        max_mileage_rate = 0.03
+                        is_mileage_restricted = False
+                except Exception:
+                    pass
+
             images = product.get("image") or []
             if isinstance(images, str):
                 images = [images]
@@ -163,9 +183,9 @@ class ZigzagAdapter(SiteAdapter):
                 "couponPrice": final_coupon_price,
                 "isLimitedDc": True,
                 "isLimitedCoupon": coupon_dc_price == 0,
-                "isRestictedUsePoint": True,
+                "isRestictedUsePoint": is_mileage_restricted,
                 "isPrePoint": False,
-                "maxUsePointRate": 0.0,
+                "maxUsePointRate": max_mileage_rate,
             },
             "paymentPromotions": [],
             "snapshotDate": today_str,

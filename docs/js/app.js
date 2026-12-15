@@ -298,9 +298,13 @@ function syncControlsUI() {
   qGrade.classList.toggle("active", state.settings.gradeLevel > 0);
 
   const qPoints = document.getElementById("qpill-points");
-  const showPointsPill = state.activeSite !== "zigzag";
-  qPoints.style.display = showPointsPill ? "inline-flex" : "none";
-  const ptsName = state.activeSite === "oliveyoung" ? "CJ포인트" : "적립금";
+  qPoints.style.display = "inline-flex";
+  const ptsName =
+    state.activeSite === "oliveyoung"
+      ? "CJ포인트"
+      : state.activeSite === "zigzag"
+        ? "마일리지"
+        : "적립금";
   const limitSuffix =
     state.settings.usePoints && state.settings.maxPointsLimit
       ? ` (${Number(state.settings.maxPointsLimit).toLocaleString()}원)`
@@ -324,7 +328,7 @@ function syncControlsUI() {
     state.activeSite === "oliveyoung"
       ? "CJ ONE 포인트 사용"
       : state.activeSite === "zigzag"
-        ? "지그재그 포인트 사용"
+        ? "보유 마일리지 사용"
         : "보유 적립금 사용";
   document.getElementById("toggle-points").checked = state.settings.usePoints;
   document.getElementById("toggle-prepoint").checked = state.settings.usePrePoint;
@@ -763,7 +767,8 @@ function buildCompactCardHTML(product, metrics) {
   const { calc, signal, priceDiff } = metrics;
   const isMusinsa = product.site === "musinsa";
   const hints = [];
-  if (calc.usedPoints > 0) hints.push(`${isMusinsa ? "적립금" : "포인트"} ${formatKRW(calc.usedPoints)}`);
+  const ptsShortLabel = product.site === "musinsa" ? "적립금" : product.site === "zigzag" ? "마일리지" : "포인트";
+  if (calc.usedPoints > 0) hints.push(`${ptsShortLabel} ${formatKRW(calc.usedPoints)}`);
   if (calc.appliedPromo) hints.push(`${calc.appliedPromo.label} -${formatKRW(calc.paymentDiscount)}`);
   if (calc.couponDiscount > 0) hints.push(`쿠폰 -${formatKRW(calc.couponDiscount)}`);
 
@@ -877,8 +882,9 @@ function renderDetailSheet() {
   const currEff = effectiveSeries.length ? effectiveSeries[effectiveSeries.length - 1] : calc.finalPrice;
 
   const chips = [];
+  const ptsChipLabel = product.site === "musinsa" ? "적립금" : product.site === "zigzag" ? "마일리지" : "포인트";
   if (calc.usedPoints > 0) {
-    chips.push(`<span class="chip chip-blue">${isMusinsa ? "적립금" : "포인트"} ${formatKRW(calc.usedPoints)} 필요</span>`);
+    chips.push(`<span class="chip chip-blue">${ptsChipLabel} ${formatKRW(calc.usedPoints)} 필요</span>`);
   }
   if (calc.appliedPromo) {
     chips.push(`<span class="chip chip-green">${calc.appliedPromo.label} -${formatKRW(calc.paymentDiscount)}</span>`);
@@ -1015,8 +1021,8 @@ function renderDetailSheet() {
               : ""
           }
           <li class="${calc.pointsEligible && calcSettings.usePoints ? "" : "disabled"}">
-            <span>${product.site === "musinsa" ? "보유 적립금" : product.site === "oliveyoung" ? "CJ ONE 포인트" : "지그재그 포인트"} (최대 ${Math.round(calc.maxUsePointRate * 100)}%)</span>
-            <span class="${calc.usedPoints > 0 ? "val-minus" : ""}">${calc.usedPoints > 0 ? `-${formatKRW(calc.usedPoints)}` : `0원 (한도 ${formatKRW(calc.maxUsablePoints)})`}</span>
+            <span>${product.site === "musinsa" ? "보유 적립금" : product.site === "oliveyoung" ? "CJ ONE 포인트" : "보유 마일리지"} ${calc.pointsEligible ? `(최대 ${formatPct(calc.maxUsePointRate)})` : "(불가)"}</span>
+            <span class="${calc.usedPoints > 0 ? "val-minus" : ""}">${calc.usedPoints > 0 ? `-${formatKRW(calc.usedPoints)}` : calc.pointsEligible ? `0원 (한도 ${formatKRW(calc.maxUsablePoints)})` : "0원"}</span>
           </li>
           <li class="breakdown-divider"></li>
           <li>
