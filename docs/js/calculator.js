@@ -40,7 +40,9 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
       ? overrideSnapshot.maxUsePointRate
       : p.maxUsePointRate;
 
-  // Coupon discount
+const floor10 = (n) => Math.floor(Math.max(0, n) / 10) * 10;
+
+  // 1. Coupon discount
   let couponDiscount = 0;
   if (overrideSnapshot) {
     couponDiscount =
@@ -50,25 +52,20 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
   } else if (p.couponDiscount && p.couponDcPrice > 0) {
     couponDiscount = p.couponDcPrice;
   }
+  const afterCoupon = Math.max(0, salePrice - couponDiscount);
 
-  // Member grade discount (Musinsa only when !isLimitedDc)
+  // 2. Member grade discount (Musinsa: applied on coupon-discounted price, floored to 10원)
   const grade = settings.grade || { level: 0, name: "비회원", discountRate: 0, saveRate: 0 };
   const gradeDiscountEligible = product.site === "musinsa" && !isLimitedDc && grade.discountRate > 0;
-  const gradeDiscount = gradeDiscountEligible ? Math.floor(salePrice * grade.discountRate) : 0;
+  const gradeDiscount = gradeDiscountEligible ? floor10(afterCoupon * grade.discountRate) : 0;
+  const afterGrade = Math.max(0, afterCoupon - gradeDiscount);
 
-  const afterGradeAndCoupon = Math.max(0, salePrice - gradeDiscount - couponDiscount);
-
-  // Pre-point discount (적립금 선할인)
-  const prePointEligible = product.site === "musinsa" && isPrePoint && grade.saveRate > 0;
-  const prePointDiscount =
-    settings.usePrePoint && prePointEligible
-      ? Math.floor(afterGradeAndCoupon * grade.saveRate)
-      : 0;
-
-  // Reward points usage (보유 적립금 / CJ ONE 포인트)
+  // 3. Reward points usage (Musinsa: applied after grade discount, floored to 10원)
   const pointsEligible = !p.isRestictedUsePoint && maxUsePointRate > 0;
   const maxUsablePoints = pointsEligible
-    ? Math.floor(afterGradeAndCoupon * maxUsePointRate)
+    ? product.site === "musinsa"
+      ? floor10(afterGrade * maxUsePointRate)
+      : Math.floor(afterGrade * maxUsePointRate)
     : 0;
 
   let usedPoints = 0;
@@ -78,13 +75,22 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
       settings.maxPointsLimit !== "" &&
       !Number.isNaN(Number(settings.maxPointsLimit))
     ) {
-      usedPoints = Math.min(maxUsablePoints, Math.max(0, Number(settings.maxPointsLimit)));
+      const cap = Math.max(0, Number(settings.maxPointsLimit));
+      usedPoints = Math.min(maxUsablePoints, product.site === "musinsa" ? floor10(cap) : cap);
     } else {
       usedPoints = maxUsablePoints;
     }
   }
+  const afterPoints = Math.max(0, afterGrade - usedPoints);
 
-  const amountBeforePayPromo = Math.max(0, afterGradeAndCoupon - prePointDiscount - usedPoints);
+  // 4. Pre-point discount (Musinsa: applied after points usage, floored to 10원)
+  const prePointEligible = product.site === "musinsa" && isPrePoint && grade.saveRate > 0;
+  const prePointDiscount =
+    settings.usePrePoint && prePointEligible
+      ? floor10(afterPoints * grade.saveRate)
+      : 0;
+
+  const amountBeforePayPromo = Math.max(0, afterPoints - prePointDiscount);
 
   // Evaluate payment promotions (from snapshot if inspecting history)
   const rawPromos =
@@ -128,7 +134,7 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
     !p.isLimitedPoint &&
     grade.saveRate > 0 &&
     !(settings.usePrePoint && prePointEligible)
-      ? Math.floor(finalPrice * grade.saveRate)
+      ? floor10(afterPoints * grade.saveRate)
       : 0;
 
   return {
