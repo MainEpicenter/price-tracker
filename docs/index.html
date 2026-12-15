@@ -7,7 +7,7 @@
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="assets/logos/favicon-musinsa.svg" />
   <link rel="apple-touch-icon" href="assets/logos/favicon-musinsa.svg" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261215d" />
+  <link rel="stylesheet" href="css/style.css?v=20261216b" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
           type="search"
           id="search-input"
           class="search-input"
-          placeholder="브랜드 또는 상품명 검색 (예: 드로우핏, 미쏘, 립밤)"
+          placeholder="브랜드 · 상품명 또는 정확한 상품 URL 검색"
           autocomplete="off"
         />
         <button class="search-clear" id="search-clear-btn" type="button" aria-label="검색어 지우기">&times;</button>
@@ -83,6 +83,14 @@
         </button>
       </div>
       <div class="toolbar-right">
+        <select id="discount-filter-select" class="sort-select" aria-label="최소 할인율 필터">
+          <option value="0">할인율 전체</option>
+          <option value="10">10% 이상</option>
+          <option value="20">20% 이상</option>
+          <option value="30">30% 이상</option>
+          <option value="40">40% 이상</option>
+          <option value="50">50% 이상</option>
+        </select>
         <select id="sort-select" class="sort-select" aria-label="정렬 기준">
           <option value="default">기본순</option>
           <option value="lowest_near">역대최저 근접순</option>
@@ -225,6 +233,6 @@
     상품을 누르면 가격 추이 그래프와 날짜별 할인 조건을 자세히 볼 수 있습니다.
   </footer>
 
-  <script type="module" src="js/app.js?v=20261216"></script>
+  <script type="module" src="js/app.js?v=20261216b"></script>
 </body>
 </html>

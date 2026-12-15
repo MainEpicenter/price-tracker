@@ -47,6 +47,7 @@ const state = {
   searchQuery: "",
   searchOpen: false,
   lowestOnly: false,
+  minDiscountPct: 0,
   sortBy: "default",
   viewMode: "grid", // 'list' | 'grid'
   activeDetailProductId: null,
@@ -139,20 +140,45 @@ function toggleBrandSelection(brand) {
 
 function computeProductMetrics(product, calcSettings) {
   const calc = calculateEffectivePrice(product, calcSettings);
-  const history = product.history || [];
+  const history = (product.history || []).filter((h) => !h.isDemo);
   const series = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
   const minEff = series.length ? Math.min(...series) : calc.finalPrice;
   const maxEff = series.length ? Math.max(...series) : calc.finalPrice;
   const ratioToMin = minEff > 0 ? (calc.finalPrice - minEff) / minEff : 0;
 
-  let signal = { label: "보통", cls: "signal-normal" };
-  if (calc.finalPrice <= minEff) {
-    signal = { label: "🔥 역대 최저", cls: "signal-best" };
-  } else if (ratioToMin <= 0.05) {
-    signal = { label: "📉 최저 근접", cls: "signal-near" };
+  // Check if at least 14 days (2 weeks) of real history span exists
+  let trackedDays = 1;
+  if (history.length >= 2) {
+    const firstMs = Date.parse(history[0].date);
+    const lastMs = Date.parse(history[history.length - 1].date);
+    if (!Number.isNaN(firstMs) && !Number.isNaN(lastMs) && lastMs >= firstMs) {
+      trackedDays = Math.floor((lastMs - firstMs) / 86400000) + 1;
+    }
+  }
+  const hasTwoWeeks = trackedDays >= 14;
+  const isAllTimeLow = hasTwoWeeks && calc.finalPrice <= minEff;
+
+  let signal;
+  if (hasTwoWeeks) {
+    if (calc.finalPrice <= minEff) {
+      signal = { label: "🔥 역대 최저", cls: "signal-best" };
+    } else if (ratioToMin <= 0.05) {
+      signal = { label: "📉 최저 근접", cls: "signal-near" };
+    } else {
+      signal = { label: "보통", cls: "signal-normal" };
+    }
+  } else {
+    // Under 2 weeks: show real discount-rate indicator instead of premature all-time-low
+    if (calc.totalDiscountRate >= 30) {
+      signal = { label: `⚡ ${calc.totalDiscountRate}% 특가`, cls: "signal-deal" };
+    } else if (calc.totalDiscountRate >= 15) {
+      signal = { label: "✨ 할인 중", cls: "signal-near" };
+    } else {
+      signal = { label: `📊 수집 ${trackedDays}일차`, cls: "signal-normal" };
+    }
   }
 
-  return { calc, minEff, maxEff, ratioToMin, signal };
+  return { calc, minEff, maxEff, ratioToMin, trackedDays, hasTwoWeeks, isAllTimeLow, signal };
 }
 
 function getFilteredProducts() {
@@ -160,28 +186,42 @@ function getFilteredProducts() {
   if (state.selectedBrands !== null) {
     list = list.filter((p) => state.selectedBrands.has((p.brand || "").trim()));
   }
-  const q = state.searchQuery.trim().toLowerCase();
-  if (q) {
-    list = list.filter((p) => {
-      const hay = `${p.brand || ""} ${p.name || ""} ${p.siteName || ""} ${p.productId || ""}`.toLowerCase();
-      return hay.includes(q);
-    });
+  const rawQuery = state.searchQuery.trim();
+  if (rawQuery) {
+    if (/^https?:\/\//i.test(rawQuery)) {
+      // Exact URL match only when searching with a URL
+      list = list.filter((p) => (p.url || "").trim() === rawQuery);
+    } else {
+      const q = rawQuery.toLowerCase();
+      list = list.filter((p) => {
+        const hay = `${p.brand || ""} ${p.name || ""} ${p.siteName || ""} ${p.productId || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
   }
 
   const calcSettings = getCalcSettings();
-  const enriched = list.map((p) => ({ product: p, metrics: computeProductMetrics(p, calcSettings) }));
+  let enriched = list.map((p) => ({ product: p, metrics: computeProductMetrics(p, calcSettings) }));
 
-  // Update lowest-only count badge based on current site/brand/search scope
-  const lowestCount = enriched.filter((item) => item.metrics.calc.finalPrice <= item.metrics.minEff).length;
+  // Apply minimum discount rate filter (based on user's effective totalDiscountRate)
+  if (state.minDiscountPct > 0) {
+    enriched = enriched.filter((item) => item.metrics.calc.totalDiscountRate >= state.minDiscountPct);
+  }
+
+  // Update lowest-only count badge (only counts products with >= 14 days real history)
+  const lowestCount = enriched.filter((item) => item.metrics.isAllTimeLow).length;
   const lowestCntEl = document.getElementById("lowest-only-cnt");
   if (lowestCntEl) lowestCntEl.textContent = String(lowestCount);
 
   const finalItems = state.lowestOnly
-    ? enriched.filter((item) => item.metrics.calc.finalPrice <= item.metrics.minEff)
+    ? enriched.filter((item) => item.metrics.isAllTimeLow)
     : enriched;
 
   if (state.sortBy === "lowest_near") {
-    finalItems.sort((a, b) => a.metrics.ratioToMin - b.metrics.ratioToMin || a.metrics.calc.finalPrice - b.metrics.calc.finalPrice);
+    finalItems.sort((a, b) => {
+      if (a.metrics.hasTwoWeeks !== b.metrics.hasTwoWeeks) return a.metrics.hasTwoWeeks ? -1 : 1;
+      return a.metrics.ratioToMin - b.metrics.ratioToMin || b.metrics.calc.totalDiscountRate - a.metrics.calc.totalDiscountRate;
+    });
   } else if (state.sortBy === "discount_desc") {
     finalItems.sort((a, b) => b.metrics.calc.totalDiscountRate - a.metrics.calc.totalDiscountRate);
   } else if (state.sortBy === "price_asc") {
@@ -389,6 +429,12 @@ function bindControls() {
     renderProducts();
   });
 
+  // Minimum discount rate filter
+  document.getElementById("discount-filter-select").addEventListener("change", (e) => {
+    state.minDiscountPct = Number(e.target.value) || 0;
+    renderProducts();
+  });
+
   // Sort & View mode
   document.getElementById("sort-select").addEventListener("change", (e) => {
     state.sortBy = e.target.value;
@@ -488,22 +534,33 @@ function bindControls() {
     if (e.target === addModal) closeAdd();
   });
 
-  // Auto-detect mall from pasted URL
+  // Auto-detect mall & productId from pasted URL (also used for instant duplicate check!)
   const reqUrlInput = document.getElementById("req-url");
   const reqDetectedEl = document.getElementById("req-detected-site");
-  const detectSiteFromUrl = (raw) => {
+  const parseSupportedUrl = (raw) => {
     const u = String(raw || "").trim();
-    if (/^https?:\/\/(?:www\.|m\.)?musinsa\.com\/products\/\d+/i.test(u)) return "무신사 상품 링크 인식됨";
-    if (/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=A\d+/i.test(u))
-      return "올리브영 상품 링크 인식됨";
-    if (/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/\d+/i.test(u)) return "지그재그 상품 링크 인식됨";
-    return "";
+    let m = u.match(/^https?:\/\/(?:www\.|m\.)?musinsa\.com\/products\/(\d+)/i);
+    if (m) return { site: "musinsa", productId: m[1], label: "무신사 상품 링크 인식됨" };
+    m = u.match(/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=(A\d+)/i);
+    if (m) return { site: "oliveyoung", productId: m[1].toUpperCase(), label: "올리브영 상품 링크 인식됨" };
+    m = u.match(/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/(\d+)/i);
+    if (m) return { site: "zigzag", productId: m[1], label: "지그재그 상품 링크 인식됨" };
+    return null;
   };
 
   reqUrlInput.addEventListener("input", () => {
-    const label = detectSiteFromUrl(reqUrlInput.value);
-    if (label) {
-      reqDetectedEl.textContent = `✓ ${label}`;
+    const parsed = parseSupportedUrl(reqUrlInput.value);
+    if (parsed) {
+      const alreadyExists = state.products.some(
+        (p) => p.site === parsed.site && String(p.productId) === parsed.productId
+      );
+      if (alreadyExists) {
+        reqDetectedEl.style.color = "var(--accent)";
+        reqDetectedEl.textContent = `⚠️ 이미 추적 중인 상품입니다 (${parsed.site} #${parsed.productId})`;
+      } else {
+        reqDetectedEl.style.color = "var(--blue)";
+        reqDetectedEl.textContent = `✓ ${parsed.label}`;
+      }
       reqDetectedEl.style.display = "block";
     } else {
       reqDetectedEl.style.display = "none";
@@ -513,9 +570,21 @@ function bindControls() {
   const submitBtn = document.getElementById("submit-add-modal-btn");
   submitBtn.addEventListener("click", async () => {
     const url = reqUrlInput.value.trim();
-    if (!detectSiteFromUrl(url)) {
+    const parsed = parseSupportedUrl(url);
+    if (!parsed) {
       feedback.style.color = "var(--accent)";
       feedback.textContent = "무신사 · 올리브영 · 지그재그 상품 상세 URL을 입력해 주세요.";
+      feedback.style.display = "block";
+      return;
+    }
+
+    // 1st-layer instant duplicate prevention on client side
+    const existing = state.products.find(
+      (p) => p.site === parsed.site && String(p.productId) === parsed.productId
+    );
+    if (existing) {
+      feedback.style.color = "var(--accent)";
+      feedback.textContent = `이미 추적 중인 상품입니다: [${existing.brand}] ${existing.name}`;
       feedback.style.display = "block";
       return;
     }
@@ -586,8 +655,8 @@ function renderProducts() {
     const emptySub = isNoneBrand
       ? "상단에서 보고 싶은 브랜드를 선택하거나 전체 선택을 눌러주세요."
       : state.lowestOnly
-        ? "다른 쇼핑몰 탭을 보거나 '🔥 역대 최저만' 필터를 해제해 보세요."
-        : "다른 검색어나 브랜드, 또는 '전체' 탭에서 찾아보세요.";
+        ? "역대 최저가 판정은 2주(14일) 이상 실측 데이터가 축적된 상품부터 활성화됩니다."
+        : "다른 검색어나 브랜드, 할인율 필터를 조정해 보세요.";
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-title">${emptyTitle}</div>
@@ -599,8 +668,11 @@ function renderProducts() {
       state.searchQuery = "";
       state.selectedBrands = null;
       state.lowestOnly = false;
+      state.minDiscountPct = 0;
       const si = document.getElementById("search-input");
       if (si) si.value = "";
+      const df = document.getElementById("discount-filter-select");
+      if (df) df.value = "0";
       document.getElementById("search-clear-btn")?.classList.remove("visible");
       renderBrandFilterBar();
       syncControlsUI();

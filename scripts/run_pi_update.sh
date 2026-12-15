@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_DIR="$HOME/price-tracker"
+REPO_DIR="$HOME/project/price-tracker"
 LOG_DIR="$REPO_DIR/logs"
 LOG_FILE="$LOG_DIR/update.log"
 mkdir -p "$LOG_DIR"

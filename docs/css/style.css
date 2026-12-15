@@ -347,7 +347,8 @@ body.sheet-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   padding: 2px 2px 4px;
 }
 
@@ -596,6 +597,11 @@ body.sheet-open {
 .signal-best {
   background: var(--accent-bg);
   color: var(--accent);
+}
+
+.signal-deal {
+  background: var(--amber-bg);
+  color: #b45309;
 }
 
 .signal-near {
