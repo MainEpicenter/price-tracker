@@ -42,10 +42,15 @@ const state = {
   grades: [],
   generatedAt: "",
   activeSite: "musinsa",
-  selectedBrands: null, // null = all brands selected; Set<string> = explicit multi-select (empty Set = none selected)
+  selectedBrands: null, // null = all selected; Set = multi-select (empty = none)
   searchQuery: "",
+  searchOpen: false,
+  lowestOnly: false,
+  sortBy: "default",
+  viewMode: "list", // 'list' | 'grid'
+  activeDetailProductId: null,
   settings: {
-    gradeLevel: 4, // Default LV.4 브론즈
+    gradeLevel: 4,
     usePoints: true,
     maxPointsLimit: "",
     usePrePoint: false,
@@ -54,7 +59,7 @@ const state = {
   },
   selectedHistoryDateByProduct: {},
   activeCardTabByProduct: {}, // productId -> 'chart' | 'breakdown' | 'payment'
-  charts: {},
+  detailChart: null,
 };
 
 async function init() {
@@ -88,6 +93,10 @@ function getCurrentGrade() {
   return state.grades.find((g) => g.level === Number(state.settings.gradeLevel)) || state.grades[0];
 }
 
+function getCalcSettings() {
+  return { ...state.settings, grade: getCurrentGrade() };
+}
+
 function getSiteProducts() {
   return state.activeSite === "all"
     ? state.products
@@ -95,9 +104,8 @@ function getSiteProducts() {
 }
 
 function getSiteBrandCounts() {
-  const siteProducts = getSiteProducts();
   const counts = new Map();
-  siteProducts.forEach((p) => {
+  getSiteProducts().forEach((p) => {
     const b = (p.brand || "").trim();
     if (!b) return;
     counts.set(b, (counts.get(b) || 0) + 1);
@@ -111,11 +119,8 @@ function isBrandSelected(brand) {
 }
 
 function toggleBrandSelection(brand) {
-  const counts = getSiteBrandCounts();
-  const allBrands = Array.from(counts.keys());
-
+  const allBrands = Array.from(getSiteBrandCounts().keys());
   if (state.selectedBrands === null) {
-    // From "All" mode, start multi-select with this brand
     state.selectedBrands = new Set([brand]);
   } else if (state.selectedBrands.has(brand)) {
     state.selectedBrands.delete(brand);
@@ -125,6 +130,24 @@ function toggleBrandSelection(brand) {
       state.selectedBrands = null;
     }
   }
+}
+
+function computeProductMetrics(product, calcSettings) {
+  const calc = calculateEffectivePrice(product, calcSettings);
+  const history = product.history || [];
+  const series = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
+  const minEff = series.length ? Math.min(...series) : calc.finalPrice;
+  const maxEff = series.length ? Math.max(...series) : calc.finalPrice;
+  const ratioToMin = minEff > 0 ? (calc.finalPrice - minEff) / minEff : 0;
+
+  let signal = { label: "보통", cls: "signal-normal" };
+  if (calc.finalPrice <= minEff) {
+    signal = { label: "🔥 역대 최저", cls: "signal-best" };
+  } else if (ratioToMin <= 0.05) {
+    signal = { label: "📉 최저 근접", cls: "signal-near" };
+  }
+
+  return { calc, minEff, maxEff, ratioToMin, signal };
 }
 
 function getFilteredProducts() {
@@ -139,53 +162,27 @@ function getFilteredProducts() {
       return hay.includes(q);
     });
   }
-  return list;
-}
 
-function renderBrandFilterBar() {
-  const bar = document.getElementById("brand-filter-bar");
-  if (!bar) return;
+  const calcSettings = getCalcSettings();
+  const enriched = list.map((p) => ({ product: p, metrics: computeProductMetrics(p, calcSettings) }));
 
-  const siteProducts = getSiteProducts();
-  const counts = getSiteBrandCounts();
+  // Update lowest-only count badge based on current site/brand/search scope
+  const lowestCount = enriched.filter((item) => item.metrics.calc.finalPrice <= item.metrics.minEff).length;
+  const lowestCntEl = document.getElementById("lowest-only-cnt");
+  if (lowestCntEl) lowestCntEl.textContent = String(lowestCount);
 
-  // Keep only brands valid in the current site
-  if (state.selectedBrands !== null) {
-    const valid = new Set(Array.from(state.selectedBrands).filter((b) => counts.has(b)));
-    state.selectedBrands = valid;
+  const finalItems = state.lowestOnly
+    ? enriched.filter((item) => item.metrics.calc.finalPrice <= item.metrics.minEff)
+    : enriched;
+
+  if (state.sortBy === "lowest_near") {
+    finalItems.sort((a, b) => a.metrics.ratioToMin - b.metrics.ratioToMin || a.metrics.calc.finalPrice - b.metrics.calc.finalPrice);
+  } else if (state.sortBy === "discount_desc") {
+    finalItems.sort((a, b) => b.metrics.calc.totalDiscountRate - a.metrics.calc.totalDiscountRate);
+  } else if (state.sortBy === "price_asc") {
+    finalItems.sort((a, b) => a.metrics.calc.finalPrice - b.metrics.calc.finalPrice);
   }
-
-  const isAll = state.selectedBrands === null;
-  const isNone = state.selectedBrands !== null && state.selectedBrands.size === 0;
-  const brands = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "ko"));
-
-  const pills = [
-    `<button class="brand-pill ${isAll ? "active" : ""}" data-brand="__ALL__" type="button" title="${isAll ? "한 번 더 누르면 모두 제외됩니다" : "전체 브랜드 선택"}">
-      ${isNone ? "전체 선택" : "전체 브랜드"} <span class="brand-pill-cnt">${isAll ? siteProducts.length : state.selectedBrands.size}</span>
-    </button>`,
-    ...brands.map(([brand, cnt]) => {
-      const active = isBrandSelected(brand);
-      return `<button class="brand-pill ${active ? "active" : ""}" data-brand="${brand.replace(/"/g, "&quot;")}" type="button">
-          ${brand} <span class="brand-pill-cnt">${cnt}</span>
-        </button>`;
-    }),
-  ];
-  bar.innerHTML = pills.join("");
-
-  bar.querySelectorAll(".brand-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.brand;
-      if (target === "__ALL__") {
-        // If all selected -> clear all (none); otherwise -> select all
-        state.selectedBrands = state.selectedBrands === null ? new Set() : null;
-      } else {
-        toggleBrandSelection(target);
-      }
-      renderBrandFilterBar();
-      syncControlsUI();
-      renderProducts();
-    });
-  });
+  return finalItems;
 }
 
 function syncControlsUI() {
@@ -194,13 +191,11 @@ function syncControlsUI() {
   document.getElementById("brand-title").textContent = title;
   document.title = title;
 
-  const filteredCount = getFilteredProducts().length;
   const dateStr = state.generatedAt ? state.generatedAt.replace("T", " ").slice(5, 16) : "";
-  document.getElementById("last-updated-text").textContent = `${dateStr} 수집 · ${filteredCount}개 상품`;
+  document.getElementById("last-updated-text").textContent = `${dateStr} 수집`;
 
   const logoEl = document.getElementById("brand-logo");
   logoEl.innerHTML = getSiteLogoSVG(state.activeSite);
-  logoEl.style.background = "transparent";
   updateFavicon(state.activeSite);
 
   const isMusinsaAvailable = state.activeSite === "musinsa" || state.activeSite === "all";
@@ -249,10 +244,19 @@ function syncControlsUI() {
   document.getElementById("toggle-payment").checked = state.settings.usePaymentPromo;
   document.getElementById("points-limit-input").value = state.settings.maxPointsLimit;
 
-  // Highlight active grade in sheet
   document.querySelectorAll(".grade-btn").forEach((btn) => {
     btn.classList.toggle("active", Number(btn.dataset.level) === Number(state.settings.gradeLevel));
   });
+
+  // Search button & box
+  const searchOpen = state.searchOpen || Boolean(state.searchQuery);
+  document.getElementById("search-collapsible").classList.toggle("open", searchOpen);
+  document.getElementById("toggle-search-btn").classList.toggle("active", searchOpen);
+
+  // View toggle & lowest-only buttons
+  document.getElementById("view-list-btn").classList.toggle("active", state.viewMode === "list");
+  document.getElementById("view-grid-btn").classList.toggle("active", state.viewMode === "grid");
+  document.getElementById("toggle-lowest-only-btn")?.classList.toggle("active", state.lowestOnly);
 }
 
 function renderSiteTabs() {
@@ -279,6 +283,49 @@ function renderSiteTabs() {
   });
 }
 
+function renderBrandFilterBar() {
+  const bar = document.getElementById("brand-filter-bar");
+  if (!bar) return;
+
+  const siteProducts = getSiteProducts();
+  const counts = getSiteBrandCounts();
+
+  if (state.selectedBrands !== null) {
+    state.selectedBrands = new Set(Array.from(state.selectedBrands).filter((b) => counts.has(b)));
+  }
+
+  const isAll = state.selectedBrands === null;
+  const isNone = state.selectedBrands !== null && state.selectedBrands.size === 0;
+  const brands = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "ko"));
+
+  const pills = [
+    `<button class="brand-pill ${isAll ? "active" : ""}" data-brand="__ALL__" type="button" title="${isAll ? "한 번 더 누르면 모두 제외됩니다" : "전체 브랜드 선택"}">
+      ${isNone ? "전체 선택" : "전체 브랜드"} <span class="brand-pill-cnt">${isAll ? siteProducts.length : state.selectedBrands.size}</span>
+    </button>`,
+    ...brands.map(([brand, cnt]) => {
+      const active = isBrandSelected(brand);
+      return `<button class="brand-pill ${active ? "active" : ""}" data-brand="${brand.replace(/"/g, "&quot;")}" type="button">
+          ${brand} <span class="brand-pill-cnt">${cnt}</span>
+        </button>`;
+    }),
+  ];
+  bar.innerHTML = pills.join("");
+
+  bar.querySelectorAll(".brand-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.brand;
+      if (target === "__ALL__") {
+        state.selectedBrands = state.selectedBrands === null ? new Set() : null;
+      } else {
+        toggleBrandSelection(target);
+      }
+      renderBrandFilterBar();
+      syncControlsUI();
+      renderProducts();
+    });
+  });
+}
+
 function renderGradeGrid() {
   const grid = document.getElementById("grade-grid");
   grid.innerHTML = state.grades
@@ -297,35 +344,30 @@ function renderGradeGrid() {
       state.settings.gradeLevel = Number(btn.dataset.level);
       syncControlsUI();
       renderProducts();
+      if (state.activeDetailProductId) renderDetailSheet();
     });
   });
 }
 
 function bindControls() {
-  const settingsSheet = document.getElementById("settings-sheet");
-  const openSettings = () => settingsSheet.classList.add("open");
-  const closeSettings = () => settingsSheet.classList.remove("open");
-
-  document.getElementById("qpill-grade").addEventListener("click", openSettings);
-  document.getElementById("open-settings-sheet-btn").addEventListener("click", openSettings);
-  document.getElementById("close-settings-sheet-btn").addEventListener("click", closeSettings);
-  document.getElementById("apply-settings-btn").addEventListener("click", closeSettings);
-  settingsSheet.addEventListener("click", (e) => {
-    if (e.target === settingsSheet) closeSettings();
-  });
-
-  // Search input & clear button
+  // Toggle search bar
   const searchInput = document.getElementById("search-input");
   const searchClear = document.getElementById("search-clear-btn");
-  const syncSearchClear = () => {
-    searchClear.classList.toggle("visible", Boolean(state.searchQuery));
-  };
+  const syncSearchClear = () => searchClear.classList.toggle("visible", Boolean(state.searchQuery));
+
+  document.getElementById("toggle-search-btn").addEventListener("click", () => {
+    state.searchOpen = !state.searchOpen;
+    syncControlsUI();
+    if (state.searchOpen) searchInput.focus();
+  });
+
   searchInput.addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
     syncSearchClear();
     syncControlsUI();
     renderProducts();
   });
+
   searchClear.addEventListener("click", () => {
     state.searchQuery = "";
     searchInput.value = "";
@@ -335,60 +377,106 @@ function bindControls() {
     searchInput.focus();
   });
 
-  // One-thumb quick toggles
+  // Lowest-only filter toggle
+  document.getElementById("toggle-lowest-only-btn").addEventListener("click", () => {
+    state.lowestOnly = !state.lowestOnly;
+    syncControlsUI();
+    renderProducts();
+  });
+
+  // Sort & View mode
+  document.getElementById("sort-select").addEventListener("change", (e) => {
+    state.sortBy = e.target.value;
+    renderProducts();
+  });
+
+  document.getElementById("view-list-btn").addEventListener("click", () => {
+    state.viewMode = "list";
+    syncControlsUI();
+    renderProducts();
+  });
+
+  document.getElementById("view-grid-btn").addEventListener("click", () => {
+    state.viewMode = "grid";
+    syncControlsUI();
+    renderProducts();
+  });
+
+  // Settings Sheet
+  const settingsSheet = document.getElementById("settings-sheet");
+  const openSettings = () => {
+    settingsSheet.classList.add("open");
+    document.body.classList.add("sheet-open");
+  };
+  const closeSettings = () => {
+    settingsSheet.classList.remove("open");
+    if (!state.activeDetailProductId) document.body.classList.remove("sheet-open");
+  };
+
+  document.getElementById("qpill-grade").addEventListener("click", openSettings);
+  document.getElementById("open-settings-sheet-btn").addEventListener("click", openSettings);
+  document.getElementById("close-settings-sheet-btn").addEventListener("click", closeSettings);
+  document.getElementById("apply-settings-btn").addEventListener("click", closeSettings);
+  settingsSheet.addEventListener("click", (e) => {
+    if (e.target === settingsSheet) closeSettings();
+  });
+
+  // Quick benefit toggles
+  const refreshAll = () => {
+    syncControlsUI();
+    renderProducts();
+    if (state.activeDetailProductId) renderDetailSheet();
+  };
+
   document.getElementById("qpill-points").addEventListener("click", () => {
     state.settings.usePoints = !state.settings.usePoints;
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
-
   document.getElementById("qpill-prepoint").addEventListener("click", () => {
     state.settings.usePrePoint = !state.settings.usePrePoint;
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
-
   document.getElementById("qpill-payment").addEventListener("click", () => {
     state.settings.usePaymentPromo = !state.settings.usePaymentPromo;
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
 
-  // Sheet inputs
   document.getElementById("toggle-points").addEventListener("change", (e) => {
     state.settings.usePoints = e.target.checked;
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
-
   document.getElementById("points-limit-input").addEventListener("input", (e) => {
     state.settings.maxPointsLimit = e.target.value.trim();
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
-
   document.getElementById("toggle-prepoint").addEventListener("change", (e) => {
     state.settings.usePrePoint = e.target.checked;
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
-
   document.getElementById("toggle-payment").addEventListener("change", (e) => {
     state.settings.usePaymentPromo = e.target.checked;
-    syncControlsUI();
-    renderProducts();
+    refreshAll();
   });
 
-  // Add Product Bottom Sheet
+  // Detail Sheet Close
+  const detailSheet = document.getElementById("detail-sheet");
+  document.getElementById("close-detail-sheet-btn").addEventListener("click", closeDetailSheet);
+  detailSheet.addEventListener("click", (e) => {
+    if (e.target === detailSheet) closeDetailSheet();
+  });
+
+  // Add Product Sheet
   const addModal = document.getElementById("add-modal");
   const feedback = document.getElementById("req-feedback");
   const closeAdd = () => {
     addModal.classList.remove("open");
     feedback.style.display = "none";
+    if (!state.activeDetailProductId) document.body.classList.remove("sheet-open");
   };
 
   document.getElementById("open-add-modal-btn").addEventListener("click", () => {
     addModal.classList.add("open");
+    document.body.classList.add("sheet-open");
   });
   document.getElementById("close-add-modal-btn").addEventListener("click", closeAdd);
   addModal.addEventListener("click", (e) => {
@@ -412,6 +500,118 @@ function bindControls() {
     feedback.textContent = "GitHub Issue 작성 창이 열렸습니다. Submit 버튼을 눌러 요청을 완료해 주세요!";
     feedback.style.display = "block";
   });
+
+  // ESC key closes open sheets
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeDetailSheet();
+      closeSettings();
+      closeAdd();
+    }
+  });
+}
+
+function renderProducts() {
+  const container = document.getElementById("products-container");
+  container.className = `products-feed ${state.viewMode === "grid" ? "grid-mode" : "list-mode"}`;
+
+  const items = getFilteredProducts();
+  document.getElementById("toolbar-count").textContent = `상품 ${items.length}개`;
+
+  if (items.length === 0) {
+    const isNoneBrand = state.selectedBrands !== null && state.selectedBrands.size === 0;
+    const emptyTitle = isNoneBrand
+      ? "선택된 브랜드가 없습니다"
+      : state.lowestOnly
+        ? "현재 역대 최저가인 상품이 없습니다"
+        : "조건에 맞는 상품이 없습니다";
+    const emptySub = isNoneBrand
+      ? "상단에서 보고 싶은 브랜드를 선택하거나 전체 선택을 눌러주세요."
+      : state.lowestOnly
+        ? "다른 쇼핑몰 탭을 보거나 '🔥 역대 최저만' 필터를 해제해 보세요."
+        : "다른 검색어나 브랜드, 또는 '전체' 탭에서 찾아보세요.";
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-title">${emptyTitle}</div>
+        <div class="empty-sub">${emptySub}</div>
+        <button class="icon-pill-btn primary" id="reset-filters-btn" type="button">필터 초기화</button>
+      </div>
+    `;
+    document.getElementById("reset-filters-btn")?.addEventListener("click", () => {
+      state.searchQuery = "";
+      state.selectedBrands = null;
+      state.lowestOnly = false;
+      const si = document.getElementById("search-input");
+      if (si) si.value = "";
+      document.getElementById("search-clear-btn")?.classList.remove("visible");
+      renderBrandFilterBar();
+      syncControlsUI();
+      renderProducts();
+    });
+    return;
+  }
+
+  container.innerHTML = items.map(({ product, metrics }) => buildCompactCardHTML(product, metrics)).join("");
+
+  container.querySelectorAll("[data-open-detail]").forEach((card) => {
+    card.addEventListener("click", () => {
+      openDetailSheet(card.dataset.openDetail);
+    });
+  });
+}
+
+function buildCompactCardHTML(product, metrics) {
+  const { calc, signal } = metrics;
+  const isMusinsa = product.site === "musinsa";
+  const hints = [];
+  if (calc.usedPoints > 0) hints.push(`${isMusinsa ? "적립금" : "포인트"} ${formatKRW(calc.usedPoints)}`);
+  if (calc.appliedPromo) hints.push(`${calc.appliedPromo.label} -${formatKRW(calc.paymentDiscount)}`);
+  if (calc.couponDiscount > 0) hints.push(`쿠폰 -${formatKRW(calc.couponDiscount)}`);
+
+  const imgHTML = product.image
+    ? `<img src="${product.image}" alt="${product.name}" loading="lazy" />`
+    : `<div style="width:100%;height:100%;display:grid;place-items:center;font-size:11px;color:var(--text-muted);">${product.brand}</div>`;
+
+  return `
+    <article class="compact-card" data-open-detail="${product.id}">
+      <div class="cc-thumb">
+        <span class="cc-site-dot">${getSiteLogoSVG(product.site)}</span>
+        ${imgHTML}
+      </div>
+      <div class="cc-body">
+        <div class="cc-top-row">
+          <span class="cc-brand">${product.brand}</span>
+          <span class="signal-badge ${signal.cls}">${signal.label}</span>
+        </div>
+        <div class="cc-name">${product.name}</div>
+        <div class="cc-price-row">
+          ${calc.totalDiscountRate > 0 ? `<span class="cc-pct">${calc.totalDiscountRate}%</span>` : ""}
+          <span class="cc-price">${formatKRW(calc.finalPrice)}</span>
+          ${calc.normalPrice > calc.finalPrice ? `<span class="cc-strike">${formatKRW(calc.normalPrice)}</span>` : ""}
+        </div>
+        ${hints.length ? `<div class="cc-meta">${hints.join(" · ")}</div>` : ""}
+      </div>
+      <div class="cc-chevron" aria-hidden="true">›</div>
+    </article>
+  `;
+}
+
+/* ===== Detail Bottom Sheet (방식 A) ===== */
+function openDetailSheet(productId) {
+  state.activeDetailProductId = productId;
+  renderDetailSheet();
+  document.getElementById("detail-sheet").classList.add("open");
+  document.body.classList.add("sheet-open");
+}
+
+function closeDetailSheet() {
+  state.activeDetailProductId = null;
+  document.getElementById("detail-sheet").classList.remove("open");
+  document.body.classList.remove("sheet-open");
+  if (state.detailChart) {
+    state.detailChart.destroy();
+    state.detailChart = null;
+  }
 }
 
 function getSelectedSnapshot(product) {
@@ -425,102 +625,20 @@ function getSelectedSnapshot(product) {
   return found;
 }
 
-function renderProducts() {
-  const container = document.getElementById("products-container");
-  const filtered = getFilteredProducts();
+function renderDetailSheet() {
+  const product = state.products.find((p) => p.id === state.activeDetailProductId);
+  if (!product) return;
 
-  Object.values(state.charts).forEach((ch) => ch.destroy());
-  state.charts = {};
-
-  const calcSettings = {
-    ...state.settings,
-    grade: getCurrentGrade(),
-  };
-
-  if (filtered.length === 0) {
-    const isNoneBrand = state.selectedBrands !== null && state.selectedBrands.size === 0;
-    container.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-title">${isNoneBrand ? "선택된 브랜드가 없습니다" : "조건에 맞는 상품이 없습니다"}</div>
-        <div class="empty-sub">${isNoneBrand ? "상단에서 보고 싶은 브랜드를 선택하거나 전체 선택을 눌러주세요." : "다른 검색어나 브랜드, 또는 '전체' 탭에서 찾아보세요."}</div>
-        <button class="icon-pill-btn primary" id="reset-filters-btn" type="button">전체 브랜드 보기</button>
-      </div>
-    `;
-    const resetFiltersBtn = document.getElementById("reset-filters-btn");
-    if (resetFiltersBtn) {
-      resetFiltersBtn.addEventListener("click", () => {
-        state.searchQuery = "";
-        state.selectedBrands = null;
-        const si = document.getElementById("search-input");
-        if (si) si.value = "";
-        document.getElementById("search-clear-btn")?.classList.remove("visible");
-        renderBrandFilterBar();
-        syncControlsUI();
-        renderProducts();
-      });
-    }
-    return;
+  if (state.detailChart) {
+    state.detailChart.destroy();
+    state.detailChart = null;
   }
 
-  container.innerHTML = filtered
-    .map((product) => buildProductCardHTML(product, calcSettings))
-    .join("");
+  document.getElementById("detail-site-chip").innerHTML = getSiteLogoSVG(product.site);
+  document.getElementById("detail-sheet-title").textContent = `${product.brand} · ${product.siteName}`;
+  document.getElementById("detail-ext-link").href = product.url;
 
-  container.querySelectorAll("[data-card-brand]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      toggleBrandSelection(btn.dataset.cardBrand);
-      renderBrandFilterBar();
-      syncControlsUI();
-      renderProducts();
-    });
-  });
-
-  filtered.forEach((product) => {
-    // Card sub-tabs
-    container.querySelectorAll(`[data-tab-product="${product.id}"]`).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.activeCardTabByProduct[product.id] = btn.dataset.tabName;
-        renderProducts();
-      });
-    });
-
-    // Promo selection
-    container.querySelectorAll(`[data-promo-product="${product.id}"]`).forEach((el) => {
-      el.addEventListener("click", () => {
-        if (el.classList.contains("ineligible")) return;
-        const code = el.dataset.promoCode;
-        const current = state.settings.selectedPromoCodeByProduct[product.id];
-        state.settings.selectedPromoCodeByProduct[product.id] = current === code ? "NONE" : code;
-        renderProducts();
-      });
-    });
-
-    // Date chips
-    container.querySelectorAll(`[data-date-product="${product.id}"]`).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const dt = btn.dataset.dateVal;
-        state.selectedHistoryDateByProduct[product.id] = dt === "LATEST" ? null : dt;
-        renderProducts();
-      });
-    });
-
-    // Reset history button
-    const resetBtn = container.querySelector(`[data-reset-history="${product.id}"]`);
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        state.selectedHistoryDateByProduct[product.id] = null;
-        renderProducts();
-      });
-    }
-
-    const activeTab = state.activeCardTabByProduct[product.id] || "chart";
-    if (activeTab === "chart") {
-      renderPriceChart(product, calcSettings);
-    }
-  });
-}
-
-function buildProductCardHTML(product, calcSettings) {
+  const calcSettings = getCalcSettings();
   const history = product.history || [];
   const activeSnapshot = getSelectedSnapshot(product);
   const calc = calculateEffectivePrice(product, calcSettings, activeSnapshot);
@@ -530,7 +648,6 @@ function buildProductCardHTML(product, calcSettings) {
   const activeDate = activeSnapshot ? activeSnapshot.date : latestDate;
   const activeTab = state.activeCardTabByProduct[product.id] || "chart";
 
-  // Pre-compute chart KPI stats
   const effectiveSeries = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
   const minEff = effectiveSeries.length ? Math.min(...effectiveSeries) : calc.finalPrice;
   const maxEff = effectiveSeries.length ? Math.max(...effectiveSeries) : calc.finalPrice;
@@ -538,9 +655,7 @@ function buildProductCardHTML(product, calcSettings) {
 
   const chips = [];
   if (calc.usedPoints > 0) {
-    chips.push(
-      `<span class="chip chip-blue">${isMusinsa ? "적립금" : "포인트"} ${formatKRW(calc.usedPoints)} 필요</span>`
-    );
+    chips.push(`<span class="chip chip-blue">${isMusinsa ? "적립금" : "포인트"} ${formatKRW(calc.usedPoints)} 필요</span>`);
   }
   if (calc.appliedPromo) {
     chips.push(`<span class="chip chip-green">${calc.appliedPromo.label} -${formatKRW(calc.paymentDiscount)}</span>`);
@@ -555,17 +670,13 @@ function buildProductCardHTML(product, calcSettings) {
   const eligiblePromoCount = calc.promos.filter((p) => p.eligible).length;
   const promosHTML =
     calc.promos.length === 0
-      ? `<div style="font-size:12px;color:var(--text-muted);padding:10px 4px;">해당 날짜에 등록된 결제수단 즉시할인이 없습니다.</div>`
+      ? `<div style="font-size:12px;color:var(--text-muted);padding:10px 4px;">현재 등록된 결제수단 즉시할인이 없습니다.</div>`
       : calc.promos
           .map((promo) => {
             const isSelected = calc.appliedPromo && calc.appliedPromo.code === promo.code;
             const dateRange = promo.endDate ? `~${formatShortDate(promo.endDate)}` : "";
             return `
-              <div
-                class="promo-item ${isSelected ? "selected" : ""} ${promo.eligible ? "" : "ineligible"}"
-                data-promo-product="${product.id}"
-                data-promo-code="${promo.code}"
-              >
+              <div class="promo-item ${isSelected ? "selected" : ""} ${promo.eligible ? "" : "ineligible"}" data-detail-promo="${promo.code}">
                 <div class="promo-left">
                   ${promo.logoUrl ? `<img class="promo-logo" src="${promo.logoUrl}" alt="${promo.payKindName}" />` : ""}
                   <div>
@@ -592,14 +703,7 @@ function buildProductCardHTML(product, calcSettings) {
       const isLatest = idx === history.length - 1;
       const isSelected = h.date === activeDate;
       const label = `${formatShortDate(h.date)}${isLatest ? " 현재" : ""}`;
-      return `
-        <button
-          class="date-chip ${isSelected ? "active" : ""}"
-          data-date-product="${product.id}"
-          data-date-val="${isLatest ? "LATEST" : h.date}"
-          type="button"
-        >${label}</button>
-      `;
+      return `<button class="date-chip ${isSelected ? "active" : ""}" data-detail-date="${isLatest ? "LATEST" : h.date}" type="button">${label}</button>`;
     })
     .join("");
 
@@ -610,171 +714,150 @@ function buildProductCardHTML(product, calcSettings) {
           <strong>📅 ${activeSnapshot.date} 당시 할인 조건</strong>
           ${activeSnapshot.note ? `<span>${activeSnapshot.note}</span>` : ""}
         </div>
-        <button class="reset-pill" data-reset-history="${product.id}" type="button">현재로</button>
+        <button class="reset-pill" id="detail-reset-history" type="button">현재로</button>
       </div>
     `
     : "";
 
-  const sampleBannerHTML = product.isSample
-    ? `<div class="sample-notice">⚠️ ${product.sampleNotice}</div>`
-    : "";
+  const body = document.getElementById("detail-sheet-body");
+  body.innerHTML = `
+    ${historyBannerHTML}
 
-  const imgHTML = product.image
-    ? `<img src="${product.image}" alt="${product.name}" loading="lazy" />`
-    : `<div class="img-placeholder"><div style="width:34px;height:34px;">${getSiteLogoSVG(product.site)}</div><div>${product.brand}</div></div>`;
-
-  return `
-    <article class="product-card">
-      <div class="card-body">
-        ${sampleBannerHTML}
-        ${historyBannerHTML}
-
-        <!-- Compact Mobile-First Product Header -->
-        <div class="product-header">
-          <div class="thumb-wrap">
-            <span class="site-badge ${product.site}">
-              <span class="site-badge-icon">${getSiteLogoSVG(product.site)}</span>
-              <span>${product.siteName}</span>
-            </span>
-            ${imgHTML}
-          </div>
-
-          <div class="product-summary">
-            <div class="brand-row">
-              <button
-                class="brand-tag-btn ${isBrandSelected(product.brand) ? "active" : ""}"
-                data-card-brand="${(product.brand || "").replace(/"/g, "&quot;")}"
-                type="button"
-                title="클릭하여 '${product.brand}' 브랜드 선택/해제"
-              >${product.brand}</button>
-              <a class="ext-link" href="${product.url}" target="_blank" rel="noopener noreferrer">상품 보기 ↗</a>
-            </div>
-            <h2 class="product-name">${product.name}</h2>
-
-            <div class="price-block">
-              <div class="price-caption">${activeSnapshot ? `${formatShortDate(activeSnapshot.date)} 당시 체감 최저가` : "내 조건 기준 체감 최저가"}</div>
-              <div class="price-row">
-                ${calc.totalDiscountRate > 0 ? `<span class="price-pct">${calc.totalDiscountRate}%</span>` : ""}
-                <span class="price-final">${formatKRW(calc.finalPrice)}</span>
-                ${calc.normalPrice > calc.finalPrice ? `<span class="price-strike">${formatKRW(calc.normalPrice)}</span>` : ""}
-              </div>
-            </div>
-          </div>
+    <div class="detail-hero">
+      <div class="detail-thumb">
+        ${product.image ? `<img src="${product.image}" alt="${product.name}" />` : ""}
+      </div>
+      <div class="detail-summary">
+        <div class="detail-brand-row">
+          <span class="brand-tag-pill">${product.brand}</span>
         </div>
-
-        <!-- Key Condition Chips -->
-        <div class="badge-strip">${chips.join("")}</div>
-
-        <!-- 3-Way Segmented Tabs inside Card -->
-        <div class="card-tabs">
-          <button class="card-tab-btn ${activeTab === "chart" ? "active" : ""}" data-tab-product="${product.id}" data-tab-name="chart" type="button">
-            가격 추이
-          </button>
-          <button class="card-tab-btn ${activeTab === "breakdown" ? "active" : ""}" data-tab-product="${product.id}" data-tab-name="breakdown" type="button">
-            할인 상세
-          </button>
-          <button class="card-tab-btn ${activeTab === "payment" ? "active" : ""}" data-tab-product="${product.id}" data-tab-name="payment" type="button">
-            결제할인 (${eligiblePromoCount}/${calc.promos.length})
-          </button>
-        </div>
-
-        <!-- Tab 1: Price History Chart & Date Chips -->
-        <div class="tab-panel ${activeTab === "chart" ? "active" : ""}">
-          <div class="kpi-row">
-            <div class="kpi-box">
-              <div class="kpi-label">역대 최저</div>
-              <div class="kpi-val low">${formatKRW(minEff)}</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-label">현재 체감가</div>
-              <div class="kpi-val curr">${formatKRW(currEff)}</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-label">최고</div>
-              <div class="kpi-val">${formatKRW(maxEff)}</div>
-            </div>
-          </div>
-          <div class="date-chips">${dateChipsHTML}</div>
-          <div class="chart-wrap">
-            <canvas id="chart-${product.id}"></canvas>
-          </div>
-        </div>
-
-        <!-- Tab 2: Discount Breakdown -->
-        <div class="tab-panel ${activeTab === "breakdown" ? "active" : ""}">
-          <div class="breakdown-card">
-            <ul class="breakdown-list">
-              <li>
-                <span>정가 / 판매가</span>
-                <span>${calc.normalPrice > calc.salePrice ? `<s style="color:var(--text-muted);margin-right:6px;">${formatKRW(calc.normalPrice)}</s>` : ""}<strong>${formatKRW(calc.salePrice)}</strong></span>
-              </li>
-              ${
-                isMusinsa
-                  ? `
-              <li class="${calc.gradeDiscountEligible ? "" : "disabled"}">
-                <span>등급 할인 (${grade.name} ${calc.gradeDiscountEligible ? `${Math.round(grade.discountRate * 100)}%` : "불가"})</span>
-                <span class="${calc.gradeDiscount > 0 ? "val-minus" : ""}">${calc.gradeDiscount > 0 ? `-${formatKRW(calc.gradeDiscount)}` : "0원"}</span>
-              </li>`
-                  : ""
-              }
-              <li class="${calc.couponDiscount > 0 ? "" : "disabled"}">
-                <span>상품 쿠폰 ${calc.isLimitedCoupon && calc.couponDiscount === 0 ? "(불가)" : ""}</span>
-                <span class="${calc.couponDiscount > 0 ? "val-minus" : ""}">${calc.couponDiscount > 0 ? `-${formatKRW(calc.couponDiscount)}` : "0원"}</span>
-              </li>
-              ${
-                isMusinsa
-                  ? `
-              <li class="${calc.prePointEligible && calcSettings.usePrePoint ? "" : "disabled"}">
-                <span>적립금 선할인 ${calc.isPrePoint ? `(${Math.round(grade.saveRate * 100)}%)` : "(불가)"}</span>
-                <span class="${calc.prePointDiscount > 0 ? "val-minus" : ""}">${calc.prePointDiscount > 0 ? `-${formatKRW(calc.prePointDiscount)}` : "0원"}</span>
-              </li>`
-                  : ""
-              }
-              <li class="${calc.pointsEligible && calcSettings.usePoints ? "" : "disabled"}">
-                <span>${product.site === "musinsa" ? "보유 적립금" : product.site === "oliveyoung" ? "CJ ONE 포인트" : "지그재그 포인트"} (최대 ${Math.round(calc.maxUsePointRate * 100)}%)</span>
-                <span class="${calc.usedPoints > 0 ? "val-minus" : ""}">${calc.usedPoints > 0 ? `-${formatKRW(calc.usedPoints)}` : `0원 (한도 ${formatKRW(calc.maxUsablePoints)})`}</span>
-              </li>
-              <li class="breakdown-divider"></li>
-              <li>
-                <span>결제수단 적용 전</span>
-                <span class="val-info">${formatKRW(calc.amountBeforePayPromo)}</span>
-              </li>
-              <li class="${calc.appliedPromo ? "" : "disabled"}">
-                <span>결제수단 할인 ${calc.appliedPromo ? `(${calc.appliedPromo.label})` : ""}</span>
-                <span class="${calc.paymentDiscount > 0 ? "val-minus" : ""}">${calc.paymentDiscount > 0 ? `-${formatKRW(calc.paymentDiscount)}` : "0원"}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Tab 3: Payment Method Conditions -->
-        <div class="tab-panel ${activeTab === "payment" ? "active" : ""}">
-          <div class="promo-list">${promosHTML}</div>
+        <div class="detail-name">${product.name}</div>
+        <div class="price-caption">${activeSnapshot ? `${formatShortDate(activeSnapshot.date)} 당시 체감 최저가` : "내 조건 기준 체감 최저가"}</div>
+        <div class="price-row">
+          ${calc.totalDiscountRate > 0 ? `<span class="price-pct">${calc.totalDiscountRate}%</span>` : ""}
+          <span class="price-final">${formatKRW(calc.finalPrice)}</span>
+          ${calc.normalPrice > calc.finalPrice ? `<span class="price-strike">${formatKRW(calc.normalPrice)}</span>` : ""}
         </div>
       </div>
-    </article>
+    </div>
+
+    ${chips.length ? `<div class="badge-strip">${chips.join("")}</div>` : ""}
+
+    <div class="card-tabs">
+      <button class="card-tab-btn ${activeTab === "chart" ? "active" : ""}" data-detail-tab="chart" type="button">가격 추이</button>
+      <button class="card-tab-btn ${activeTab === "breakdown" ? "active" : ""}" data-detail-tab="breakdown" type="button">할인 상세</button>
+      <button class="card-tab-btn ${activeTab === "payment" ? "active" : ""}" data-detail-tab="payment" type="button">결제할인 (${eligiblePromoCount}/${calc.promos.length})</button>
+    </div>
+
+    <div class="tab-panel ${activeTab === "chart" ? "active" : ""}">
+      <div class="kpi-row">
+        <div class="kpi-box"><div class="kpi-label">역대 최저</div><div class="kpi-val low">${formatKRW(minEff)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">현재 체감가</div><div class="kpi-val curr">${formatKRW(currEff)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">최고</div><div class="kpi-val">${formatKRW(maxEff)}</div></div>
+      </div>
+      <div class="date-chips">${dateChipsHTML}</div>
+      <div class="chart-wrap"><canvas id="detail-chart-canvas"></canvas></div>
+    </div>
+
+    <div class="tab-panel ${activeTab === "breakdown" ? "active" : ""}">
+      <div class="breakdown-card">
+        <ul class="breakdown-list">
+          <li>
+            <span>정가 / 판매가</span>
+            <span>${calc.normalPrice > calc.salePrice ? `<s style="color:var(--text-muted);margin-right:6px;">${formatKRW(calc.normalPrice)}</s>` : ""}<strong>${formatKRW(calc.salePrice)}</strong></span>
+          </li>
+          ${
+            isMusinsa
+              ? `<li class="${calc.gradeDiscountEligible ? "" : "disabled"}">
+                  <span>등급 할인 (${grade.name} ${calc.gradeDiscountEligible ? `${Math.round(grade.discountRate * 100)}%` : "불가"})</span>
+                  <span class="${calc.gradeDiscount > 0 ? "val-minus" : ""}">${calc.gradeDiscount > 0 ? `-${formatKRW(calc.gradeDiscount)}` : "0원"}</span>
+                </li>`
+              : ""
+          }
+          <li class="${calc.couponDiscount > 0 ? "" : "disabled"}">
+            <span>상품 쿠폰 ${calc.isLimitedCoupon && calc.couponDiscount === 0 ? "(불가)" : ""}</span>
+            <span class="${calc.couponDiscount > 0 ? "val-minus" : ""}">${calc.couponDiscount > 0 ? `-${formatKRW(calc.couponDiscount)}` : "0원"}</span>
+          </li>
+          ${
+            isMusinsa
+              ? `<li class="${calc.prePointEligible && calcSettings.usePrePoint ? "" : "disabled"}">
+                  <span>적립금 선할인 ${calc.isPrePoint ? `(${Math.round(grade.saveRate * 100)}%)` : "(불가)"}</span>
+                  <span class="${calc.prePointDiscount > 0 ? "val-minus" : ""}">${calc.prePointDiscount > 0 ? `-${formatKRW(calc.prePointDiscount)}` : "0원"}</span>
+                </li>`
+              : ""
+          }
+          <li class="${calc.pointsEligible && calcSettings.usePoints ? "" : "disabled"}">
+            <span>${product.site === "musinsa" ? "보유 적립금" : product.site === "oliveyoung" ? "CJ ONE 포인트" : "지그재그 포인트"} (최대 ${Math.round(calc.maxUsePointRate * 100)}%)</span>
+            <span class="${calc.usedPoints > 0 ? "val-minus" : ""}">${calc.usedPoints > 0 ? `-${formatKRW(calc.usedPoints)}` : `0원 (한도 ${formatKRW(calc.maxUsablePoints)})`}</span>
+          </li>
+          <li class="breakdown-divider"></li>
+          <li>
+            <span>결제수단 적용 전</span>
+            <span class="val-info">${formatKRW(calc.amountBeforePayPromo)}</span>
+          </li>
+          <li class="${calc.appliedPromo ? "" : "disabled"}">
+            <span>결제수단 할인 ${calc.appliedPromo ? `(${calc.appliedPromo.label})` : ""}</span>
+            <span class="${calc.paymentDiscount > 0 ? "val-minus" : ""}">${calc.paymentDiscount > 0 ? `-${formatKRW(calc.paymentDiscount)}` : "0원"}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tab-panel ${activeTab === "payment" ? "active" : ""}">
+      <div class="promo-list">${promosHTML}</div>
+    </div>
   `;
+
+  // Bind Detail Sheet events
+  body.querySelectorAll("[data-detail-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeCardTabByProduct[product.id] = btn.dataset.detailTab;
+      renderDetailSheet();
+    });
+  });
+
+  body.querySelectorAll("[data-detail-date]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dt = btn.dataset.detailDate;
+      state.selectedHistoryDateByProduct[product.id] = dt === "LATEST" ? null : dt;
+      renderDetailSheet();
+    });
+  });
+
+  document.getElementById("detail-reset-history")?.addEventListener("click", () => {
+    state.selectedHistoryDateByProduct[product.id] = null;
+    renderDetailSheet();
+  });
+
+  body.querySelectorAll("[data-detail-promo]").forEach((el) => {
+    el.addEventListener("click", () => {
+      if (el.classList.contains("ineligible")) return;
+      const code = el.dataset.detailPromo;
+      const current = state.settings.selectedPromoCodeByProduct[product.id];
+      state.settings.selectedPromoCodeByProduct[product.id] = current === code ? "NONE" : code;
+      renderProducts();
+      renderDetailSheet();
+    });
+  });
+
+  if (activeTab === "chart") {
+    renderDetailChart(product, calcSettings, activeDate);
+  }
 }
 
-function renderPriceChart(product, calcSettings) {
+function renderDetailChart(product, calcSettings, activeDate) {
   const history = product.history || [];
-  const activeSnapshot = getSelectedSnapshot(product);
-  const latestDate = history.length ? history[history.length - 1].date : product.snapshotDate;
-  const activeDate = activeSnapshot ? activeSnapshot.date : latestDate;
-
   const labels = history.map((h) => formatShortDate(h.date));
   const saleSeries = history.map((h) => h.salePrice);
-  const effectiveSeries = history.map((h) =>
-    calculateEffectivePrice(product, calcSettings, h).finalPrice
-  );
+  const effectiveSeries = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
 
   const pointRadii = history.map((h) => (h.date === activeDate ? 7 : 4));
   const pointColors = history.map((h) => (h.date === activeDate ? "#3182f6" : "#f04452"));
 
-  const ctx = document.getElementById(`chart-${product.id}`);
+  const ctx = document.getElementById("detail-chart-canvas");
   if (!ctx) return;
 
-  state.charts[product.id] = new Chart(ctx, {
+  state.detailChart = new Chart(ctx, {
     type: "line",
     data: {
       labels,
@@ -817,7 +900,7 @@ function renderPriceChart(product, calcSettings) {
         if (!clicked) return;
         const isLatest = idx === history.length - 1;
         state.selectedHistoryDateByProduct[product.id] = isLatest ? null : clicked.date;
-        renderProducts();
+        renderDetailSheet();
       },
       plugins: {
         legend: {

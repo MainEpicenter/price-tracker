@@ -7,11 +7,11 @@
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="assets/logos/favicon-musinsa.svg" />
   <link rel="apple-touch-icon" href="assets/logos/favicon-musinsa.svg" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261215" />
+  <link rel="stylesheet" href="css/style.css?v=20261215d" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- Sticky Mobile-First App Bar -->
+  <!-- Slim Sticky Header (Only Brand + Site Tabs stay sticky!) -->
   <header class="appbar">
     <div class="appbar-inner">
       <div class="brand-wrap">
@@ -21,18 +21,22 @@
           <div class="brand-sub" id="last-updated-text">불러오는 중...</div>
         </div>
       </div>
-      <button class="icon-pill-btn primary" id="open-add-modal-btn" aria-label="상품 추가">
-        <span>+ 추가</span>
-      </button>
+      <div class="appbar-actions">
+        <button class="icon-circle-btn" id="toggle-search-btn" type="button" aria-label="검색 열기">🔍</button>
+        <button class="icon-pill-btn primary" id="open-add-modal-btn" type="button">+ 추가</button>
+      </div>
     </div>
 
     <!-- Segmented Site Switcher -->
     <div class="site-bar-wrap">
       <div class="site-segmented" id="site-tabs"></div>
     </div>
+  </header>
 
-    <!-- Search Bar + Brand Filter Strip -->
-    <div class="search-bar-wrap">
+  <!-- Scrollable Filter & Controls Area (scrolls away cleanly for max list space) -->
+  <section class="filter-panel">
+    <!-- Collapsible Search Bar -->
+    <div class="search-collapsible" id="search-collapsible">
       <div class="search-box">
         <span class="search-icon" aria-hidden="true">🔍</span>
         <input
@@ -46,40 +50,77 @@
       </div>
     </div>
 
-    <div class="brand-bar-wrap">
-      <div class="brand-bar" id="brand-filter-bar"></div>
+    <!-- Brand Multi-Select Strip -->
+    <div class="scroll-strip" id="brand-filter-bar"></div>
+
+    <!-- One-Thumb Quick Benefit Strip -->
+    <div class="scroll-strip" id="quick-benefit-bar">
+      <button class="qpill" id="qpill-grade" type="button">
+        <span class="qpill-dot"></span>
+        <span id="qpill-grade-text">LV.4 브론즈</span>
+        <span class="qpill-caret">▾</span>
+      </button>
+      <button class="qpill active" id="qpill-points" type="button">
+        <span id="qpill-points-text">적립금 ON</span>
+      </button>
+      <button class="qpill" id="qpill-prepoint" type="button">
+        <span>선할인 OFF</span>
+      </button>
+      <button class="qpill active" id="qpill-payment" type="button">
+        <span>결제할인 ON</span>
+      </button>
+      <button class="qpill ghost" id="open-settings-sheet-btn" type="button">
+        <span>⚙ 상세</span>
+      </button>
     </div>
 
-    <!-- One-Thumb Quick Benefit Pill Strip -->
-    <div class="quick-bar-wrap">
-      <div class="quick-bar" id="quick-benefit-bar">
-        <button class="qpill" id="qpill-grade" type="button">
-          <span class="qpill-dot"></span>
-          <span id="qpill-grade-text">LV.4 브론즈</span>
-          <span class="qpill-caret">▾</span>
-        </button>
-        <button class="qpill active" id="qpill-points" type="button">
-          <span id="qpill-points-text">적립금 ON</span>
-        </button>
-        <button class="qpill" id="qpill-prepoint" type="button">
-          <span>선할인 OFF</span>
-        </button>
-        <button class="qpill active" id="qpill-payment" type="button">
-          <span>결제할인 ON</span>
-        </button>
-        <button class="qpill ghost" id="open-settings-sheet-btn" type="button">
-          <span>⚙ 상세설정</span>
+    <!-- Sort & View Switcher Toolbar -->
+    <div class="list-toolbar">
+      <div class="toolbar-left">
+        <span class="toolbar-count" id="toolbar-count">상품 0개</span>
+        <button class="lowest-only-btn" id="toggle-lowest-only-btn" type="button">
+          🔥 역대 최저만 <span class="lowest-cnt" id="lowest-only-cnt">0</span>
         </button>
       </div>
+      <div class="toolbar-right">
+        <select id="sort-select" class="sort-select" aria-label="정렬 기준">
+          <option value="default">기본순</option>
+          <option value="lowest_near">역대최저 근접순</option>
+          <option value="discount_desc">할인율 높은순</option>
+          <option value="price_asc">낮은 가격순</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="보기 방식">
+          <button class="view-btn active" id="view-list-btn" type="button" title="컴팩트 리스트">≡</button>
+          <button class="view-btn" id="view-grid-btn" type="button" title="2열 그리드">⊞</button>
+        </div>
+      </div>
     </div>
-  </header>
+  </section>
 
-  <!-- Main Content Feed -->
+  <!-- Main Compact Product Feed -->
   <main class="feed-container">
-    <section class="products-feed" id="products-container"></section>
+    <section class="products-feed list-mode" id="products-container"></section>
   </main>
 
-  <!-- Bottom Sheet: Benefit Settings (Mobile Sheet / Desktop Modal) -->
+  <!-- Detail Bottom Sheet (Opens when tapping a product!) -->
+  <div class="sheet-backdrop" id="detail-sheet">
+    <div class="sheet detail-sheet-box" role="dialog" aria-modal="true" aria-labelledby="detail-sheet-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header detail-sticky-header">
+        <div class="detail-header-left">
+          <span class="detail-site-chip" id="detail-site-chip"></span>
+          <h2 class="sheet-title detail-header-title" id="detail-sheet-title">상품 상세</h2>
+        </div>
+        <div class="detail-header-actions">
+          <a class="ext-link" id="detail-ext-link" href="#" target="_blank" rel="noopener noreferrer">상품 보기 ↗</a>
+          <button class="sheet-close" id="close-detail-sheet-btn" aria-label="닫기">&times;</button>
+        </div>
+      </div>
+      <div class="sheet-body" id="detail-sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Benefit Settings -->
   <div class="sheet-backdrop" id="settings-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-sheet-title">
       <div class="sheet-handle"></div>
@@ -89,13 +130,11 @@
       </div>
 
       <div class="sheet-body">
-        <!-- Musinsa Grade Picker -->
         <div class="sheet-section" id="sheet-grade-section">
           <div class="sheet-label">무신사 회원 등급</div>
           <div class="grade-grid" id="grade-grid"></div>
         </div>
 
-        <!-- Points Toggle + Limit -->
         <div class="sheet-section">
           <div class="sheet-row">
             <div>
@@ -123,7 +162,6 @@
           </div>
         </div>
 
-        <!-- Pre-point & Payment Toggles -->
         <div class="sheet-section">
           <div class="sheet-row" id="sheet-prepoint-row">
             <div>
@@ -193,9 +231,9 @@
   </div>
 
   <footer class="footer">
-    실제 결제 시 10원 단위 절사 및 선착순 프로모션 소진 여부에 따라 금액이 소폭 달라질 수 있습니다.
+    상품을 누르면 가격 추이 그래프와 날짜별 할인 조건을 자세히 볼 수 있습니다.
   </footer>
 
-  <script type="module" src="js/app.js?v=20261215b"></script>
+  <script type="module" src="js/app.js?v=20261215d"></script>
 </body>
 </html>
