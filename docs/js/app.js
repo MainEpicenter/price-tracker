@@ -151,14 +151,17 @@ function getSiteBrandCounts() {
 }
 
 function isBrandSelected(brand) {
-  if (state.selectedBrands === null) return false;
+  if (state.selectedBrands === null) return true;
   return state.selectedBrands.has(brand);
 }
 
 function toggleBrandSelection(brand) {
   const allBrands = Array.from(getSiteBrandCounts().keys());
   if (state.selectedBrands === null) {
-    state.selectedBrands = new Set([brand]);
+    // From "All selected" state -> deselect ONLY this brand (keep all others selected!)
+    const next = new Set(allBrands);
+    next.delete(brand);
+    state.selectedBrands = next;
   } else if (state.selectedBrands.has(brand)) {
     state.selectedBrands.delete(brand);
   } else {
@@ -390,12 +393,11 @@ function renderBrandFilterBar() {
   }
 
   const isAll = state.selectedBrands === null;
-  const isNone = state.selectedBrands !== null && state.selectedBrands.size === 0;
   const brands = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "ko"));
 
   const pills = [
-    `<button class="brand-pill ${isAll ? "active" : ""}" data-brand="__ALL__" type="button" title="${isAll ? "한 번 더 누르면 모두 제외됩니다" : "전체 브랜드 선택"}">
-      ${isNone ? "전체 선택" : "전체 브랜드"} <span class="brand-pill-cnt">${isAll ? siteProducts.length : state.selectedBrands.size}</span>
+    `<button class="brand-pill brand-toggle-all" data-brand="__ALL__" type="button" title="${isAll ? "모든 브랜드 선택 해제" : "모든 브랜드 선택"}">
+      ${isAll ? "전체 해제" : "전체 선택"} <span class="brand-pill-cnt">${isAll ? brands.length : state.selectedBrands.size}/${brands.length}</span>
     </button>`,
     ...brands.map(([brand, cnt]) => {
       const active = isBrandSelected(brand);
