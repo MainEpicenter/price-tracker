@@ -189,10 +189,27 @@ def main():
             f"img={'OK' if snapshot['image'] else 'NONE'}"
         )
 
+    # Build site-level auth alerts (e.g. Zigzag session expired)
+    site_alerts: Dict[str, Any] = {}
+    zigzag_statuses = [p.get("authStatus") for p in updated_products if p.get("site") == "zigzag" and p.get("authStatus")]
+    if zigzag_statuses:
+        if "expired" in zigzag_statuses:
+            site_alerts["zigzag"] = {
+                "expired": True,
+                "message": "지그재그 로그인 세션이 만료되었습니다. 현재 비로그인 기본 판매가로 표시 중이며, 재로그인 후 회원 쿠폰가가 다시 반영됩니다.",
+            }
+        elif all(s == "none" for s in zigzag_statuses):
+            site_alerts["zigzag"] = {
+                "expired": False,
+                "unconfigured": True,
+                "message": "지그재그 로그인 세션이 아직 등록되지 않아 비로그인 기본 판매가로 표시 중입니다.",
+            }
+
     now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "generatedAt": now_iso,
+        "siteAlerts": site_alerts,
         "sites": [
             {"id": "musinsa", "name": "무신사", "title": "무신사 최저가 추적"},
             {"id": "oliveyoung", "name": "올리브영", "title": "올리브영 최저가 추적"},

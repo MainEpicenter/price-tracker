@@ -1,6 +1,8 @@
 import json
+import os
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import urlsplit
 
@@ -12,6 +14,7 @@ PRODUCT_NAME = '[data-pdp-slot="product-name"]'
 SHOP_INFO = '[data-pdp-slot="shop-info-row"]'
 ORIGINAL_PRICE = ".e1ce5phv2"
 PRICE_ROWS = ".e10xzmw00 > .efwjtfn0"
+DEFAULT_ZIGZAG_STATE = Path.home() / ".secrets" / "price-tracker" / "zigzag_state.json"
 
 
 def _parse_won(value: Any) -> int:
@@ -36,7 +39,11 @@ class ZigzagAdapter(SiteAdapter):
 
         goods_no = path[1]
 
-        with open_product_page() as page:
+        state_path_str = os.environ.get("ZIGZAG_STORAGE_STATE", "").strip()
+        state_path = Path(state_path_str).expanduser() if state_path_str else DEFAULT_ZIGZAG_STATE
+        has_state_file = state_path.exists()
+
+        with open_product_page(storage_state=str(state_path) if has_state_file else None) as page:
             response = page.goto(parts.geturl(), wait_until="domcontentloaded")
             if response is None or not response.ok:
                 status = response.status if response else "응답 없음"
@@ -47,6 +54,14 @@ class ZigzagAdapter(SiteAdapter):
             except Exception:
                 # If SPA hydration is slow on Raspberry Pi, wait briefly for JSON-LD script in DOM
                 page.locator('script[type="application/ld+json"]').first.wait_for(state="attached", timeout=15_000)
+
+            # Detect whether the loaded page is actually logged in or fell back to guest view
+            body_text = (page.locator("body").text_content() or "")
+            is_guest_view = ("신규가입 시 최대" in body_text) or ("첫구매쿠폰" in body_text)
+            if has_state_file:
+                auth_status = "expired" if is_guest_view else "ok"
+            else:
+                auth_status = "none"
             product = None
             for script in page.locator('script[type="application/ld+json"]').all_text_contents():
                 try:
@@ -135,6 +150,7 @@ class ZigzagAdapter(SiteAdapter):
             "category": "FASHION",
             "isSoldOut": is_sold_out,
             "soldOutLabel": "품절" if is_sold_out else "",
+            "authStatus": auth_status,
             "updatedAt": now_iso,
             "pricing": {
                 "normalPrice": original_price,

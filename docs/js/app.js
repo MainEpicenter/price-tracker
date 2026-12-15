@@ -67,6 +67,7 @@ function getSiteLogoSVG(siteId) {
 const state = {
   products: [],
   sites: [],
+  siteAlerts: {},
   grades: [],
   appConfig: { requestEndpointUrl: "" },
   generatedAt: "",
@@ -107,6 +108,7 @@ async function init() {
   }
 
   state.products = productsData.products || [];
+  state.siteAlerts = productsData.siteAlerts || {};
   state.generatedAt = productsData.generatedAt || "";
   state.sites = productsData.sites || [
     { id: "musinsa", name: "무신사", title: "무신사 최저가 추적" },
@@ -690,7 +692,23 @@ function bindControls() {
   });
 }
 
+function renderSiteAlerts() {
+  const el = document.getElementById("site-alert-container");
+  if (!el) return;
+  const banners = [];
+  Object.entries(state.siteAlerts || {}).forEach(([siteId, info]) => {
+    if (state.activeSite !== "all" && state.activeSite !== siteId) return;
+    if (info && info.expired) {
+      banners.push(
+        `<div class="site-alert-banner expired"><span>⚠️</span><div><strong>세션 만료 경고:</strong> ${info.message}</div></div>`
+      );
+    }
+  });
+  el.innerHTML = banners.join("");
+}
+
 function renderProducts() {
+  renderSiteAlerts();
   const container = document.getElementById("products-container");
   container.className = `products-feed ${state.viewMode === "grid" ? "grid-mode" : "list-mode"}`;
 

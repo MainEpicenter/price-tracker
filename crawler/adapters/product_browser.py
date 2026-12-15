@@ -12,14 +12,17 @@ WINDOWS_USER_AGENT = (
 
 
 @contextmanager
-def open_product_page() -> Iterator[Page]:
+def open_product_page(storage_state: str | None = None) -> Iterator[Page]:
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
     headless = sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=headless)
         try:
-            context = browser.new_context(user_agent=WINDOWS_USER_AGENT)
+            ctx_kwargs = {"user_agent": WINDOWS_USER_AGENT}
+            if storage_state and os.path.exists(storage_state):
+                ctx_kwargs["storage_state"] = storage_state
+            context = browser.new_context(**ctx_kwargs)
             page = context.new_page()
             page.set_default_timeout(30_000)
             yield page

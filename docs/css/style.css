@@ -1247,3 +1247,28 @@ body.sheet-open {
   .sheet-handle { display: none; }
   .grade-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Session Expired / Auth Alert Banner */
+.site-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 13px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.site-alert-banner.expired {
+  background: var(--accent-bg);
+  border: 1px solid #f9b4bb;
+  color: #b91c1c;
+}
+
+.site-alert-banner.info {
+  background: var(--amber-bg);
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
