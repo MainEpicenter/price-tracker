@@ -7,7 +7,7 @@
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="assets/logos/favicon-musinsa.svg" />
   <link rel="apple-touch-icon" href="assets/logos/favicon-musinsa.svg" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261216b" />
+  <link rel="stylesheet" href="css/style.css?v=20261216c" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -74,6 +74,16 @@
       </button>
     </div>
 
+    <!-- One-Touch Discount Rate Filter Strip -->
+    <div class="scroll-strip" id="discount-pill-bar">
+      <button class="discount-pill active" data-min-dc="0" type="button">할인 전체</button>
+      <button class="discount-pill" data-min-dc="10" type="button">10% 이상</button>
+      <button class="discount-pill" data-min-dc="20" type="button">20% 이상</button>
+      <button class="discount-pill" data-min-dc="30" type="button">30% 이상</button>
+      <button class="discount-pill" data-min-dc="40" type="button">40% 이상</button>
+      <button class="discount-pill" data-min-dc="50" type="button">50% 이상</button>
+    </div>
+
     <!-- Sort & View Switcher Toolbar -->
     <div class="list-toolbar">
       <div class="toolbar-left">
@@ -83,14 +93,6 @@
         </button>
       </div>
       <div class="toolbar-right">
-        <select id="discount-filter-select" class="sort-select" aria-label="최소 할인율 필터">
-          <option value="0">할인율 전체</option>
-          <option value="10">10% 이상</option>
-          <option value="20">20% 이상</option>
-          <option value="30">30% 이상</option>
-          <option value="40">40% 이상</option>
-          <option value="50">50% 이상</option>
-        </select>
         <select id="sort-select" class="sort-select" aria-label="정렬 기준">
           <option value="default">기본순</option>
           <option value="lowest_near">역대최저 근접순</option>
@@ -233,6 +235,6 @@
     상품을 누르면 가격 추이 그래프와 날짜별 할인 조건을 자세히 볼 수 있습니다.
   </footer>
 
-  <script type="module" src="js/app.js?v=20261216b"></script>
+  <script type="module" src="js/app.js?v=20261216c"></script>
 </body>
 </html>

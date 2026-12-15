@@ -325,6 +325,30 @@ body.sheet-open {
   font-weight: 700;
 }
 
+.discount-pill {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.13s ease;
+}
+
+.discount-pill.active {
+  background: var(--accent-bg);
+  border-color: #f9b4bb;
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .qpill.ghost {
   background: #e9edf2;
   border-color: transparent;

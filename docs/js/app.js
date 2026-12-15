@@ -32,6 +32,34 @@ function updateFavicon(siteId) {
   }
 }
 
+function formatPct(rate) {
+  return `${Number(((rate || 0) * 100).toFixed(1))}%`;
+}
+
+function parseSupportedUrl(raw) {
+  const u = String(raw || "").trim();
+  let m = u.match(/^https?:\/\/(?:www\.|m\.)?musinsa\.com\/products\/(\d+)/i);
+  if (m) return { site: "musinsa", productId: m[1], label: "무신사 상품 링크 인식됨" };
+  m = u.match(/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=(A\d+)/i);
+  if (m) return { site: "oliveyoung", productId: m[1].toUpperCase(), label: "올리브영 상품 링크 인식됨" };
+  m = u.match(/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/(\d+)/i);
+  if (m) return { site: "zigzag", productId: m[1], label: "지그재그 상품 링크 인식됨" };
+  return null;
+}
+
+function isShortShareUrl(raw) {
+  const u = String(raw || "").trim();
+  return /^https?:\/\/(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
+}
+
+function normalizeUrlKey(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
 function getSiteLogoSVG(siteId) {
   return SITE_LOGOS[siteId] || SITE_LOGOS.all;
 }
@@ -189,8 +217,16 @@ function getFilteredProducts() {
   const rawQuery = state.searchQuery.trim();
   if (rawQuery) {
     if (/^https?:\/\//i.test(rawQuery)) {
-      // Exact URL match only when searching with a URL
-      list = list.filter((p) => (p.url || "").trim() === rawQuery);
+      // Exact product URL match (protocol-agnostic http/https, mobile domain & trailing slash normalized)
+      const parsedQuery = parseSupportedUrl(rawQuery);
+      if (parsedQuery) {
+        list = list.filter(
+          (p) => p.site === parsedQuery.site && String(p.productId) === parsedQuery.productId
+        );
+      } else {
+        const normQ = normalizeUrlKey(rawQuery);
+        list = list.filter((p) => normalizeUrlKey(p.url) === normQ);
+      }
     } else {
       const q = rawQuery.toLowerCase();
       list = list.filter((p) => {
@@ -298,10 +334,13 @@ function syncControlsUI() {
   document.getElementById("search-collapsible").classList.toggle("open", searchOpen);
   document.getElementById("toggle-search-btn").classList.toggle("active", searchOpen);
 
-  // View toggle & lowest-only buttons
+  // View toggle, lowest-only & discount pills
   document.getElementById("view-list-btn").classList.toggle("active", state.viewMode === "list");
   document.getElementById("view-grid-btn").classList.toggle("active", state.viewMode === "grid");
   document.getElementById("toggle-lowest-only-btn")?.classList.toggle("active", state.lowestOnly);
+  document.querySelectorAll(".discount-pill").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.minDc) === Number(state.minDiscountPct));
+  });
 }
 
 function renderSiteTabs() {
@@ -378,7 +417,7 @@ function renderGradeGrid() {
       (g) => `
         <button class="grade-btn ${g.level === state.settings.gradeLevel ? "active" : ""}" data-level="${g.level}" type="button">
           <div class="grade-btn-name">${g.name}</div>
-          <div class="grade-btn-meta">할인 ${Math.round(g.discountRate * 100)}% · 적립 ${Math.round(g.saveRate * 100)}%</div>
+          <div class="grade-btn-meta">할인 ${formatPct(g.discountRate)} · 적립 ${formatPct(g.saveRate)}</div>
         </button>
       `
     )
@@ -429,10 +468,14 @@ function bindControls() {
     renderProducts();
   });
 
-  // Minimum discount rate filter
-  document.getElementById("discount-filter-select").addEventListener("change", (e) => {
-    state.minDiscountPct = Number(e.target.value) || 0;
-    renderProducts();
+  // One-touch minimum discount rate pills
+  document.querySelectorAll(".discount-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = Number(btn.dataset.minDc) || 0;
+      state.minDiscountPct = state.minDiscountPct === val && val !== 0 ? 0 : val;
+      syncControlsUI();
+      renderProducts();
+    });
   });
 
   // Sort & View mode
@@ -534,22 +577,13 @@ function bindControls() {
     if (e.target === addModal) closeAdd();
   });
 
-  // Auto-detect mall & productId from pasted URL (also used for instant duplicate check!)
+  // Auto-detect mall & productId from pasted URL (also supports shortened share URLs!)
   const reqUrlInput = document.getElementById("req-url");
   const reqDetectedEl = document.getElementById("req-detected-site");
-  const parseSupportedUrl = (raw) => {
-    const u = String(raw || "").trim();
-    let m = u.match(/^https?:\/\/(?:www\.|m\.)?musinsa\.com\/products\/(\d+)/i);
-    if (m) return { site: "musinsa", productId: m[1], label: "무신사 상품 링크 인식됨" };
-    m = u.match(/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=(A\d+)/i);
-    if (m) return { site: "oliveyoung", productId: m[1].toUpperCase(), label: "올리브영 상품 링크 인식됨" };
-    m = u.match(/^https?:\/\/(?:www\.)?zigzag\.kr\/catalog\/products\/(\d+)/i);
-    if (m) return { site: "zigzag", productId: m[1], label: "지그재그 상품 링크 인식됨" };
-    return null;
-  };
 
   reqUrlInput.addEventListener("input", () => {
-    const parsed = parseSupportedUrl(reqUrlInput.value);
+    const val = reqUrlInput.value.trim();
+    const parsed = parseSupportedUrl(val);
     if (parsed) {
       const alreadyExists = state.products.some(
         (p) => p.site === parsed.site && String(p.productId) === parsed.productId
@@ -562,6 +596,10 @@ function bindControls() {
         reqDetectedEl.textContent = `✓ ${parsed.label}`;
       }
       reqDetectedEl.style.display = "block";
+    } else if (isShortShareUrl(val)) {
+      reqDetectedEl.style.color = "var(--blue)";
+      reqDetectedEl.textContent = "✓ 공유/단축 링크 인식됨 (서버에서 원본 주소 확인 후 중복 검사)";
+      reqDetectedEl.style.display = "block";
     } else {
       reqDetectedEl.style.display = "none";
     }
@@ -571,22 +609,25 @@ function bindControls() {
   submitBtn.addEventListener("click", async () => {
     const url = reqUrlInput.value.trim();
     const parsed = parseSupportedUrl(url);
-    if (!parsed) {
+    const isShort = isShortShareUrl(url);
+    if (!parsed && !isShort) {
       feedback.style.color = "var(--accent)";
-      feedback.textContent = "무신사 · 올리브영 · 지그재그 상품 상세 URL을 입력해 주세요.";
+      feedback.textContent = "무신사 · 올리브영 · 지그재그 상품 링크 또는 공유 링크를 입력해 주세요.";
       feedback.style.display = "block";
       return;
     }
 
-    // 1st-layer instant duplicate prevention on client side
-    const existing = state.products.find(
-      (p) => p.site === parsed.site && String(p.productId) === parsed.productId
-    );
-    if (existing) {
-      feedback.style.color = "var(--accent)";
-      feedback.textContent = `이미 추적 중인 상품입니다: [${existing.brand}] ${existing.name}`;
-      feedback.style.display = "block";
-      return;
+    // 1st-layer instant duplicate prevention on client side (for direct URLs)
+    if (parsed) {
+      const existing = state.products.find(
+        (p) => p.site === parsed.site && String(p.productId) === parsed.productId
+      );
+      if (existing) {
+        feedback.style.color = "var(--accent)";
+        feedback.textContent = `이미 추적 중인 상품입니다: [${existing.brand}] ${existing.name}`;
+        feedback.style.display = "block";
+        return;
+      }
     }
 
     const endpoint = (state.appConfig?.requestEndpointUrl || "").trim();
@@ -671,8 +712,6 @@ function renderProducts() {
       state.minDiscountPct = 0;
       const si = document.getElementById("search-input");
       if (si) si.value = "";
-      const df = document.getElementById("discount-filter-select");
-      if (df) df.value = "0";
       document.getElementById("search-clear-btn")?.classList.remove("visible");
       renderBrandFilterBar();
       syncControlsUI();
@@ -899,7 +938,7 @@ function renderDetailSheet() {
           ${
             isMusinsa
               ? `<li class="${calc.gradeDiscountEligible ? "" : "disabled"}">
-                  <span>등급 할인 (${grade.name} ${calc.gradeDiscountEligible ? `${Math.round(grade.discountRate * 100)}%` : "불가"})</span>
+                  <span>등급 할인 (${grade.name} ${calc.gradeDiscountEligible ? formatPct(grade.discountRate) : "불가"})</span>
                   <span class="${calc.gradeDiscount > 0 ? "val-minus" : ""}">${calc.gradeDiscount > 0 ? `-${formatKRW(calc.gradeDiscount)}` : "0원"}</span>
                 </li>`
               : ""
@@ -911,7 +950,7 @@ function renderDetailSheet() {
           ${
             isMusinsa
               ? `<li class="${calc.prePointEligible && calcSettings.usePrePoint ? "" : "disabled"}">
-                  <span>적립금 선할인 ${calc.isPrePoint ? `(${Math.round(grade.saveRate * 100)}%)` : "(불가)"}</span>
+                  <span>적립금 선할인 ${calc.isPrePoint ? `(${formatPct(grade.saveRate)})` : "(불가)"}</span>
                   <span class="${calc.prePointDiscount > 0 ? "val-minus" : ""}">${calc.prePointDiscount > 0 ? `-${formatKRW(calc.prePointDiscount)}` : "0원"}</span>
                 </li>`
               : ""

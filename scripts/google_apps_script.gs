@@ -16,6 +16,8 @@
 const SHEET_NAME = "시트1"; // 시트 탭 이름이 다르면 수정 (예: "Sheet1")
 const SYNC_SECRET = "CHANGE_ME_TO_YOUR_SECRET_KEY"; // 라즈베리파이 동기화용 비밀키
 const MAX_DAILY_REQUESTS = 50; // 스팸 방지: 하루 최대 접수 건수
+const TRACKED_JSON_URL =
+  "https://raw.githubusercontent.com/MainEpicenter/price-tracker/main/crawler/tracked_products.json";
 
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -76,18 +78,77 @@ function parseProductUrl_(rawUrl) {
 }
 
 /**
+ * 단축/공유 URL (예: musinsa.onelink.me/..., oy.run/..., s.zigzag.kr/...)의
+ * HTTP 리다이렉트(Location)를 최대 5회 따라가 실제 원본 상품 URL을 얻습니다.
+ */
+function resolveShortUrl_(rawUrl) {
+  let current = String(rawUrl || "").trim();
+  for (let hop = 0; hop < 5; hop++) {
+    if (parseProductUrl_(current)) {
+      return current;
+    }
+    try {
+      const resp = UrlFetchApp.fetch(current, {
+        followRedirects: false,
+        muteHttpExceptions: true,
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        },
+      });
+      const code = resp.getResponseCode();
+      const headers = resp.getAllHeaders();
+      const loc = headers.Location || headers.location;
+      if (code >= 300 && code < 400 && loc) {
+        current = Array.isArray(loc) ? loc[0] : String(loc);
+        continue;
+      }
+      break;
+    } catch (e) {
+      break;
+    }
+  }
+  return current;
+}
+
+/**
+ * 현재 GitHub tracked_products.json에 이미 등록된 상품인지 확인합니다.
+ */
+function isAlreadyTrackedInRepo_(site, productId) {
+  try {
+    const resp = UrlFetchApp.fetch(TRACKED_JSON_URL, { muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) return false;
+    const list = JSON.parse(resp.getContentText());
+    return list.some(
+      (item) => String(item.site) === String(site) && String(item.productId) === String(productId)
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
  * 프론트엔드(+ 추가 모달)에서 비로그인 유저가 호출하는 POST 엔드포인트
  */
 function doPost(e) {
   try {
     const bodyText = (e && e.postData && e.postData.contents) || "{}";
     const payload = JSON.parse(bodyText);
-    const parsed = parseProductUrl_(payload.url);
+    const resolvedUrl = resolveShortUrl_(payload.url);
+    const parsed = parseProductUrl_(resolvedUrl);
 
     if (!parsed) {
       return jsonResponse_({
         ok: false,
-        error: "지원하는 상품 URL이 아닙니다. (무신사 · 올리브영 · 지그재그 상품 상세 링크만 가능)",
+        error: "지원하는 상품 URL이 아닙니다. (무신사 · 올리브영 · 지그재그 상품 링크 및 공유 링크만 가능)",
+      });
+    }
+
+    if (isAlreadyTrackedInRepo_(parsed.site, parsed.productId)) {
+      return jsonResponse_({
+        ok: false,
+        duplicate: true,
+        error: "이미 추적 중인 상품입니다. (단축/공유 링크 포함 중복 차단)",
       });
     }
 
