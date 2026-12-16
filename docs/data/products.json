@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T11:03:21+09:00",
+  "generatedAt": "2026-12-16T17:03:28+09:00",
   "siteAlerts": {},
   "sites": [
     {
@@ -36,7 +36,7 @@
       "category": "SHOES",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:00:29+09:00",
+      "updatedAt": "2026-12-16T17:00:27+09:00",
       "pricing": {
         "normalPrice": 159000,
         "salePrice": 159000,
@@ -293,7 +293,7 @@
       "category": "BEAUTY",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:00:38+09:00",
+      "updatedAt": "2026-12-16T17:00:38+09:00",
       "pricing": {
         "normalPrice": 25000,
         "salePrice": 17900,
@@ -550,7 +550,7 @@
       "category": "CLOTHES",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:00:51+09:00",
+      "updatedAt": "2026-12-16T17:00:53+09:00",
       "pricing": {
         "normalPrice": 308000,
         "salePrice": 199800,
@@ -807,7 +807,7 @@
       "category": "BEAUTY",
       "isSoldOut": true,
       "soldOutLabel": "일시품절",
-      "updatedAt": "2026-12-16T11:00:58+09:00",
+      "updatedAt": "2026-12-16T17:01:00+09:00",
       "pricing": {
         "normalPrice": 19800,
         "salePrice": 14900,
@@ -852,7 +852,7 @@
       "category": "BEAUTY",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:01:06+09:00",
+      "updatedAt": "2026-12-16T17:01:09+09:00",
       "pricing": {
         "normalPrice": 22000,
         "salePrice": 22000,
@@ -989,7 +989,7 @@
       "category": "CLOTHES",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:02:46+09:00",
+      "updatedAt": "2026-12-16T17:02:49+09:00",
       "pricing": {
         "normalPrice": 289000,
         "salePrice": 173400,
@@ -1246,7 +1246,7 @@
       "category": "CLOTHES",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:02:58+09:00",
+      "updatedAt": "2026-12-16T17:03:02+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 38500,
@@ -1491,7 +1491,7 @@
       "category": "CLOTHES",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:03:08+09:00",
+      "updatedAt": "2026-12-16T17:03:17+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
@@ -1736,7 +1736,7 @@
       "category": "ETC",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-16T11:03:21+09:00",
+      "updatedAt": "2026-12-16T17:03:28+09:00",
       "pricing": {
         "normalPrice": 24900,
         "salePrice": 24900,
