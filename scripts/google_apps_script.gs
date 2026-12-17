@@ -132,7 +132,11 @@ function resolveShortUrl_(rawUrl) {
       const body = resp.getContentText() || "";
       const targetMatch = body.match(/"targetUrl"\s*:\s*"(https?:[^"]+)"/i);
       if (targetMatch) {
-        current = targetMatch[1].replace(/\\\//g, "/");
+        try {
+          current = JSON.parse('"' + targetMatch[1] + '"');
+        } catch (_e) {
+          current = targetMatch[1].replace(/\\u002f/gi, "/").replace(/\\\//g, "/");
+        }
         continue;
       }
       break;
