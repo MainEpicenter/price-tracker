@@ -12,19 +12,46 @@ from .product_browser import open_product_page
 PRODUCT_PATH = re.compile(r"/catalog/products/([0-9]+)/?")
 PRODUCT_NAME = '[data-pdp-slot="product-name"]'
 SHOP_INFO = '[data-pdp-slot="shop-info-row"]'
-ORIGINAL_PRICE = ".e1ce5phv2"
-PRICE_ROWS = ".e10xzmw00 > .efwjtfn0"
+ESTIMATED_LOWEST = '[data-pdp-slot="estimated-lowest-price"]'
 DEFAULT_ZIGZAG_STATE = Path.home() / ".secrets" / "price-tracker" / "zigzag_state.json"
 
 
 def _parse_won(value: Any) -> int:
     if value is None:
         return 0
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return int(value)
     match = re.fullmatch(r"([0-9][0-9,]*)(?:\.0+)?\s*원?", str(value).strip())
     if match:
         return int(match[1].replace(",", ""))
     digits = re.sub(r"[^0-9]", "", str(value))
     return int(digits) if digits else 0
+
+
+def _extract_prices_from_next_data(next_data: Dict[str, Any], is_guest_view: bool) -> Dict[str, int]:
+    """Extract normal/sale/coupon prices cleanly from Zigzag's __NEXT_DATA__ apolloState (zero CSS hash dependency)."""
+    apollo = next_data.get("props", {}).get("pageProps", {}).get("apolloState") or {}
+    price_group = apollo.get("PdpPriceGroup:price_group") or {}
+    price_obj = price_group.get("price") or {}
+
+    normal_price = _parse_won((price_obj.get("max_price") or {}).get("price"))
+    display_final = price_obj.get("display_final_price") or {}
+    sale_price = _parse_won((display_final.get("final_price") or {}).get("price"))
+
+    coupon_price = 0
+    if not is_guest_view:
+        # Only use member additional/coupon discount price when logged in (excludes guest-only 첫구매쿠폰)
+        add_price = _parse_won((display_final.get("final_price_additional") or {}).get("price"))
+        final_dc_price = _parse_won((price_obj.get("final_discount_price") or {}).get("discount_price"))
+        candidate = add_price or final_dc_price
+        if candidate and sale_price and candidate < sale_price:
+            coupon_price = candidate
+
+    return {
+        "normal_price": normal_price,
+        "sale_price": sale_price,
+        "coupon_price": coupon_price,
+    }
 
 
 class ZigzagAdapter(SiteAdapter):
@@ -52,16 +79,17 @@ class ZigzagAdapter(SiteAdapter):
             try:
                 page.locator(PRODUCT_NAME).first.wait_for(timeout=25_000)
             except Exception:
-                # If SPA hydration is slow on Raspberry Pi, wait briefly for JSON-LD script in DOM
-                page.locator('script[type="application/ld+json"]').first.wait_for(state="attached", timeout=15_000)
+                page.locator("script#__NEXT_DATA__").wait_for(state="attached", timeout=15_000)
 
             # Detect whether the loaded page is actually logged in or fell back to guest view
-            body_text = (page.locator("body").text_content() or "")
+            body_text = page.locator("body").text_content() or ""
             is_guest_view = ("신규가입 시 최대" in body_text) or ("첫구매쿠폰" in body_text)
             if has_state_file:
                 auth_status = "expired" if is_guest_view else "ok"
             else:
                 auth_status = "none"
+
+            # 1. Parse structured JSON-LD Product metadata (images, availability, fallback offer price)
             product = None
             for script in page.locator('script[type="application/ld+json"]').all_text_contents():
                 try:
@@ -75,23 +103,20 @@ class ZigzagAdapter(SiteAdapter):
             if not product or not product.get("name"):
                 raise RuntimeError("지그재그 페이지에서 공개 상품 정보를 찾지 못했습니다.")
 
-            original = page.locator(ORIGINAL_PRICE).filter(visible=True)
-            original_price = _parse_won(original.first.inner_text()) if original.count() else 0
-
+            # 2. Extract prices from __NEXT_DATA__ apolloState (stable, zero CSS hash dependency)
+            original_price = 0
             sale_price = 0
             coupon_price = 0
-            for row in page.locator(PRICE_ROWS).filter(visible=True).all():
-                row_text = row.inner_text()
-                amount = _parse_won(row.locator(":scope > span").first.inner_text())
-                if "첫구매" in row_text:
-                    # Exclude new-user-only first-purchase coupon
-                    continue
-                if any(kw in row_text for kw in ("쿠폰", "혜택", "최저가")):
-                    coupon_price = amount
-                elif not sale_price:
-                    sale_price = amount
-                else:
-                    coupon_price = amount
+            next_data_loc = page.locator("script#__NEXT_DATA__")
+            if next_data_loc.count():
+                try:
+                    nd = json.loads(next_data_loc.first.inner_text())
+                    extracted = _extract_prices_from_next_data(nd, is_guest_view=is_guest_view)
+                    original_price = extracted["normal_price"]
+                    sale_price = extracted["sale_price"]
+                    coupon_price = extracted["coupon_price"]
+                except Exception:
+                    pass
 
             offer = product.get("offers") or {}
             offer_price = _parse_won(offer.get("price")) if offer.get("priceCurrency") == "KRW" else 0
@@ -104,7 +129,7 @@ class ZigzagAdapter(SiteAdapter):
             final_coupon_price = coupon_price if (coupon_price and coupon_price < sale_price) else sale_price
             coupon_dc_price = max(0, sale_price - final_coupon_price)
 
-            # Extract real store/brand name from shop-info-row slot (strip trailing "10% 적립" badge text)
+            # 3. Extract real store/brand name from stable [data-pdp-slot="shop-info-row"]
             shop_loc = page.locator(SHOP_INFO)
             brand = ""
             if shop_loc.count():
@@ -124,16 +149,19 @@ class ZigzagAdapter(SiteAdapter):
             name_loc = page.locator(PRODUCT_NAME).filter(visible=True)
             clean_name = name_loc.first.inner_text().strip() if name_loc.count() else product["name"]
 
-            # Click "예상 최저가" accordion if present to detect mileage usability & rate (e.g. 사용한도: 기본 3%)
+            # 4. Expand stable [data-pdp-slot="estimated-lowest-price"] to detect mileage usability & rate
             max_mileage_rate = 0.0
             is_mileage_restricted = True
             page.wait_for_timeout(1200)
-            est_btn = page.get_by_text("예상 최저가").first
+            est_slot = page.locator(ESTIMATED_LOWEST).first
+            est_btn = est_slot.get_by_text("예상 최저가").first if est_slot.count() else page.get_by_text("예상 최저가").first
+            if not est_btn.count():
+                est_btn = page.get_by_text("예상 최저가").first
             if est_btn.count():
                 try:
                     est_btn.click(timeout=3000)
                     page.wait_for_timeout(600)
-                    expanded_text = page.locator("body").inner_text()
+                    expanded_text = (est_slot.inner_text() if est_slot.count() else page.locator("body").inner_text()) or ""
                     idx_mileage = expanded_text.find("보유 마일리지")
                     if idx_mileage != -1:
                         mileage_chunk = expanded_text[idx_mileage : idx_mileage + 120]
