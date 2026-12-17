@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 import time
 from datetime import datetime, timedelta
@@ -253,8 +254,10 @@ def main():
         ],
         "products": updated_products,
     }
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
+    tmp_path = OUTPUT_PATH.with_suffix(".json.tmp")
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, OUTPUT_PATH)
     print(f"\nSaved {len(updated_products)} live products to {OUTPUT_PATH}")
 
 

@@ -1,4 +1,4 @@
-import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js";
+import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261217d";
 
 const SITE_LOGOS = {
   musinsa: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="무신사">
@@ -759,7 +759,7 @@ function renderSiteAlerts() {
     if (state.activeSite !== "all" && state.activeSite !== siteId) return;
     if (info && info.expired) {
       banners.push(
-        `<div class="site-alert-banner expired"><span>⚠️</span><div><strong>세션 만료 경고:</strong> ${info.message}</div></div>`
+        `<div class="site-alert-banner expired"><span>⚠️</span><div><strong>세션 만료 경고:</strong> ${escapeHTML(info.message)}</div></div>`
       );
     }
   });
