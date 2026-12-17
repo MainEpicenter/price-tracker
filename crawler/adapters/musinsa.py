@@ -1,18 +1,44 @@
 import json
+import os
 import re
 import subprocess
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .base import SiteAdapter
 from .product_browser import open_product_page
+
+DEFAULT_MUSINSA_STATE_PATH = Path.home() / ".secrets" / "price-tracker" / "musinsa_state.json"
+WAF_COOKIE_NAMES = {"cf_clearance", "__cf_bm", "_beacon_bot"}
 
 
 class MusinsaAdapter(SiteAdapter):
     site_id = "musinsa"
     site_name = "무신사"
 
+    def _get_storage_state_path(self) -> Optional[str]:
+        env_path = os.environ.get("MUSINSA_STORAGE_STATE")
+        if env_path and os.path.exists(env_path):
+            return env_path
+        if DEFAULT_MUSINSA_STATE_PATH.exists():
+            return str(DEFAULT_MUSINSA_STATE_PATH)
+        return None
+
+    def _load_filtered_storage_state(self) -> Optional[Dict[str, Any]]:
+        path = self._get_storage_state_path()
+        if not path:
+            return None
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return {
+            "cookies": [c for c in data.get("cookies", []) if c.get("name") not in WAF_COOKIE_NAMES],
+            "origins": data.get("origins", []),
+        }
+
     def _fetch_html(self, url: str) -> str:
+        if self._get_storage_state_path():
+            return self._fetch_html_via_browser(url)
         cmd = [
             "curl",
             "-s",
@@ -45,13 +71,30 @@ class MusinsaAdapter(SiteAdapter):
         return html
 
     def _fetch_html_via_browser(self, url: str) -> str:
-        with open_product_page() as page:
+        html, _ = self._fetch_page_via_browser(url)
+        return html
+
+    def _fetch_page_via_browser(self, url: str) -> tuple[str, Optional[int]]:
+        storage_state = self._load_filtered_storage_state()
+        with open_product_page(storage_state=storage_state, stealth=True, rotate_user_agent=True) as page:
             response = page.goto(url, wait_until="domcontentloaded")
             if response is None or not response.ok:
                 status = response.status if response else "no response"
                 raise RuntimeError(f"Musinsa returned HTTP {status} for {url}")
             page.locator('script#__NEXT_DATA__').wait_for(state="attached", timeout=20_000)
-            return page.content()
+
+            my_price: Optional[int] = None
+            if storage_state:
+                try:
+                    page.locator("text=나의 할인가").wait_for(state="visible", timeout=8_000)
+                    body_text = page.locator("body").inner_text()
+                    m = re.search(r"([\d,]+)\s*원\s*[\r\n\s]*나의 할인가", body_text)
+                    if m:
+                        my_price = int(m.group(1).replace(",", ""))
+                except Exception:
+                    my_price = None
+
+            return page.content(), my_price
 
     def _extract_next_data(self, html: str) -> Dict[str, Any]:
         m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html)
@@ -71,9 +114,12 @@ class MusinsaAdapter(SiteAdapter):
         return "https://image.msscdn.net/" + path
 
     def fetch_product(self, product_id: str, url: str, cached_html_path: Optional[str] = None) -> Dict[str, Any]:
+        my_price: Optional[int] = None
         if cached_html_path:
             with open(cached_html_path, encoding="utf-8", errors="ignore") as f:
                 html = f.read()
+        elif self._get_storage_state_path():
+            html, my_price = self._fetch_page_via_browser(url)
         else:
             html = self._fetch_html(url)
 
@@ -143,6 +189,9 @@ class MusinsaAdapter(SiteAdapter):
         normal_price = int(gp.get("normalPrice") or sale_price)
         coupon_dc_price = int(detail_data.get("couponDcPrice") or 0)
         coupon_price = int(gp.get("couponPrice") or (sale_price - coupon_dc_price))
+        if my_price and 0 < my_price < coupon_price:
+            coupon_price = my_price
+            coupon_dc_price = max(0, sale_price - coupon_price)
 
         now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
         today_str = datetime.now().strftime("%Y-%m-%d")
