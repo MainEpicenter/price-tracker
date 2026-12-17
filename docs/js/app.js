@@ -32,6 +32,15 @@ function updateFavicon(siteId) {
   }
 }
 
+function escapeHTML(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function formatPct(rate) {
   return `${Number(((rate || 0) * 100).toFixed(1))}%`;
 }
@@ -94,7 +103,48 @@ const state = {
   detailChart: null,
 };
 
+const PREFS_KEY = "price_tracker_prefs_v1";
+
+function loadSavedPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (typeof saved.gradeLevel === "number") state.settings.gradeLevel = saved.gradeLevel;
+    if (typeof saved.usePoints === "boolean") state.settings.usePoints = saved.usePoints;
+    if (typeof saved.maxPointsLimit === "string") state.settings.maxPointsLimit = saved.maxPointsLimit;
+    if (typeof saved.usePrePoint === "boolean") state.settings.usePrePoint = saved.usePrePoint;
+    if (typeof saved.usePaymentPromo === "boolean") state.settings.usePaymentPromo = saved.usePaymentPromo;
+    if (typeof saved.hideSoldOut === "boolean") state.hideSoldOut = saved.hideSoldOut;
+    if (saved.viewMode === "list" || saved.viewMode === "grid") state.viewMode = saved.viewMode;
+    if (typeof saved.sortBy === "string") state.sortBy = saved.sortBy;
+  } catch (_err) {
+    // Ignore storage errors (private mode etc.)
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({
+        gradeLevel: state.settings.gradeLevel,
+        usePoints: state.settings.usePoints,
+        maxPointsLimit: state.settings.maxPointsLimit,
+        usePrePoint: state.settings.usePrePoint,
+        usePaymentPromo: state.settings.usePaymentPromo,
+        hideSoldOut: state.hideSoldOut,
+        viewMode: state.viewMode,
+        sortBy: state.sortBy,
+      })
+    );
+  } catch (_err) {
+    // Ignore storage errors
+  }
+}
+
 async function init() {
+  loadSavedPrefs();
   const [productsRes, gradesRes, configRes] = await Promise.all([
     fetch("data/products.json", { cache: "no-store" }),
     fetch("data/config/musinsa_grades.json", { cache: "no-store" }),
@@ -301,13 +351,9 @@ function syncControlsUI() {
   qGrade.classList.toggle("active", state.settings.gradeLevel > 0);
 
   const qPoints = document.getElementById("qpill-points");
-  qPoints.style.display = "inline-flex";
-  const ptsName =
-    state.activeSite === "oliveyoung"
-      ? "CJ포인트"
-      : state.activeSite === "zigzag"
-        ? "마일리지"
-        : "적립금";
+  const showPointsPill = state.activeSite !== "oliveyoung";
+  qPoints.style.display = showPointsPill ? "inline-flex" : "none";
+  const ptsName = state.activeSite === "zigzag" ? "마일리지" : "적립금";
   const limitSuffix =
     state.settings.usePoints && state.settings.maxPointsLimit
       ? ` (${Number(state.settings.maxPointsLimit).toLocaleString()}원)`
@@ -346,6 +392,11 @@ function syncControlsUI() {
   const searchOpen = state.searchOpen || Boolean(state.searchQuery);
   document.getElementById("search-collapsible").classList.toggle("open", searchOpen);
   document.getElementById("toggle-search-btn").classList.toggle("active", searchOpen);
+
+  // Persist preferences whenever controls sync
+  savePrefs();
+  const sortEl = document.getElementById("sort-select");
+  if (sortEl) sortEl.value = state.sortBy;
 
   // View toggle, lowest-only, hide-soldout & discount pills
   document.getElementById("view-list-btn").classList.toggle("active", state.viewMode === "list");
@@ -774,12 +825,16 @@ function buildCompactCardHTML(product, metrics) {
   if (calc.appliedPromo) hints.push(`${calc.appliedPromo.label} -${formatKRW(calc.paymentDiscount)}`);
   if (calc.couponDiscount > 0) hints.push(`쿠폰 -${formatKRW(calc.couponDiscount)}`);
 
+  const safeBrand = escapeHTML(product.brand);
+  const safeName = escapeHTML(product.name);
+  const safeSoldOut = escapeHTML(product.soldOutLabel || "품절");
+
   const imgHTML = product.image
-    ? `<img src="${product.image}" alt="${product.name}" loading="lazy" />`
-    : `<div style="width:100%;height:100%;display:grid;place-items:center;font-size:11px;color:var(--text-muted);">${product.brand}</div>`;
+    ? `<img src="${escapeHTML(product.image)}" alt="${safeName}" loading="lazy" />`
+    : `<div style="width:100%;height:100%;display:grid;place-items:center;font-size:11px;color:var(--text-muted);">${safeBrand}</div>`;
 
   const soldOutOverlay = product.isSoldOut
-    ? `<div class="soldout-overlay"><span class="soldout-pill">${product.soldOutLabel || "품절"}</span></div>`
+    ? `<div class="soldout-overlay"><span class="soldout-pill">${safeSoldOut}</span></div>`
     : "";
 
   let diffHTML = "";
@@ -790,7 +845,7 @@ function buildCompactCardHTML(product, metrics) {
   }
 
   return `
-    <article class="compact-card ${product.isSoldOut ? "sold-out" : ""}" data-open-detail="${product.id}">
+    <article class="compact-card ${product.isSoldOut ? "sold-out" : ""}" data-open-detail="${escapeHTML(product.id)}">
       <div class="cc-thumb">
         <span class="cc-site-dot">${getSiteLogoSVG(product.site)}</span>
         ${imgHTML}
@@ -798,17 +853,17 @@ function buildCompactCardHTML(product, metrics) {
       </div>
       <div class="cc-body">
         <div class="cc-top-row">
-          <span class="cc-brand">${product.brand}</span>
-          <span class="signal-badge ${signal.cls}">${signal.label}</span>
+          <span class="cc-brand">${safeBrand}</span>
+          <span class="signal-badge ${signal.cls}">${escapeHTML(signal.label)}</span>
         </div>
-        <div class="cc-name">${product.name}</div>
+        <div class="cc-name">${safeName}</div>
         <div class="cc-price-row">
           ${calc.totalDiscountRate > 0 ? `<span class="cc-pct">${calc.totalDiscountRate}%</span>` : ""}
           <span class="cc-price">${formatKRW(calc.finalPrice)}</span>
           ${calc.normalPrice > calc.finalPrice ? `<span class="cc-strike">${formatKRW(calc.normalPrice)}</span>` : ""}
           ${diffHTML}
         </div>
-        ${hints.length ? `<div class="cc-meta">${hints.join(" · ")}</div>` : ""}
+        ${hints.length ? `<div class="cc-meta">${escapeHTML(hints.join(" · "))}</div>` : ""}
       </div>
       <div class="cc-chevron" aria-hidden="true">›</div>
     </article>
@@ -907,12 +962,12 @@ function renderDetailSheet() {
             const isSelected = calc.appliedPromo && calc.appliedPromo.code === promo.code;
             const dateRange = promo.endDate ? `~${formatShortDate(promo.endDate)}` : "";
             return `
-              <div class="promo-item ${isSelected ? "selected" : ""} ${promo.eligible ? "" : "ineligible"}" data-detail-promo="${promo.code}">
+              <div class="promo-item ${isSelected ? "selected" : ""} ${promo.eligible ? "" : "ineligible"}" data-detail-promo="${escapeHTML(promo.code)}">
                 <div class="promo-left">
-                  ${promo.logoUrl ? `<img class="promo-logo" src="${promo.logoUrl}" alt="${promo.payKindName}" />` : ""}
+                  ${promo.logoUrl ? `<img class="promo-logo" src="${escapeHTML(promo.logoUrl)}" alt="${escapeHTML(promo.payKindName || promo.label)}" />` : ""}
                   <div>
-                    <div class="promo-name">${promo.label}</div>
-                    <div class="promo-cond">${promo.conditionText} ${dateRange ? `· ${dateRange}` : ""}</div>
+                    <div class="promo-name">${escapeHTML(promo.label)}</div>
+                    <div class="promo-cond">${escapeHTML(promo.conditionText)} ${dateRange ? `· ${dateRange}` : ""}</div>
                   </div>
                 </div>
                 <div class="promo-right">
@@ -939,15 +994,15 @@ function renderDetailSheet() {
     .join("");
 
   const soldOutBannerHTML = product.isSoldOut
-    ? `<div class="soldout-banner">🚫 현재 <strong>${product.soldOutLabel || "품절"}</strong> 상태인 상품입니다.</div>`
+    ? `<div class="soldout-banner">🚫 현재 <strong>${escapeHTML(product.soldOutLabel || "품절")}</strong> 상태인 상품입니다.</div>`
     : "";
 
   const historyBannerHTML = activeSnapshot
     ? `
       <div class="history-banner">
         <div class="history-banner-text">
-          <strong>📅 ${activeSnapshot.date}${activeSnapshot.slot ? ` (${activeSnapshot.slot})` : ""} 당시 할인 조건</strong>
-          ${activeSnapshot.note ? `<span>${activeSnapshot.note}</span>` : ""}
+          <strong>📅 ${escapeHTML(activeSnapshot.date)}${activeSnapshot.slot ? ` (${escapeHTML(activeSnapshot.slot)})` : ""} 당시 할인 조건</strong>
+          ${activeSnapshot.note ? `<span>${escapeHTML(activeSnapshot.note)}</span>` : ""}
         </div>
         <button class="reset-pill" id="detail-reset-history" type="button">현재로</button>
       </div>
@@ -961,14 +1016,14 @@ function renderDetailSheet() {
 
     <div class="detail-hero">
       <div class="detail-thumb">
-        ${product.image ? `<img src="${product.image}" alt="${product.name}" />` : ""}
+        ${product.image ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" />` : ""}
       </div>
       <div class="detail-summary">
         <div class="detail-brand-row">
-          <span class="brand-tag-pill">${product.brand}</span>
-          ${product.updatedAt ? `<span style="font-size:11px;color:var(--text-muted);">확인 ${product.updatedAt.replace("T", " ").slice(5, 16)}</span>` : ""}
+          <span class="brand-tag-pill">${escapeHTML(product.brand)}</span>
+          ${product.updatedAt ? `<span style="font-size:11px;color:var(--text-muted);">확인 ${escapeHTML(product.updatedAt.replace("T", " ").slice(5, 16))}</span>` : ""}
         </div>
-        <div class="detail-name">${product.name}</div>
+        <div class="detail-name">${escapeHTML(product.name)}</div>
         <div class="price-caption">${activeSnapshot ? `${formatShortDate(activeSnapshot.date)} 당시 체감 최저가` : "내 조건 기준 체감 최저가"}</div>
         <div class="price-row">
           ${calc.totalDiscountRate > 0 ? `<span class="price-pct">${calc.totalDiscountRate}%</span>` : ""}

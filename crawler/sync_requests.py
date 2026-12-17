@@ -69,7 +69,8 @@ def main():
         tracked: List[dict] = json.load(f)
 
     existing_keys = {(item["site"], str(item["productId"])) for item in tracked}
-    added_count = 0
+    added_rows: List[str] = []
+    duplicate_rows: List[str] = []
 
     for item in pending[: args.max_add]:
         site = item["site"]
@@ -79,28 +80,32 @@ def main():
 
         if (site, pid) in existing_keys:
             print(f"  [skip duplicate] {site}:{pid} (row {row})")
-            call_apps_script(
-                script_url,
-                {"action": "mark", "key": secret, "row": row, "status": "duplicate", "note": "already tracked"},
-            )
+            duplicate_rows.append(row)
             continue
 
         tracked.append({"site": site, "productId": pid, "url": url})
         existing_keys.add((site, pid))
-        added_count += 1
+        added_rows.append(row)
         print(f"  [added] {site}:{pid} -> {url}")
 
+    # Persist tracked_products.json FIRST before marking rows done in Google Sheets
+    if added_rows:
+        with open(TRACKED_PATH, "w", encoding="utf-8") as f:
+            json.dump(tracked, f, ensure_ascii=False, indent=2)
+        print(f"\nAdded {len(added_rows)} new product(s) to {TRACKED_PATH}")
+    else:
+        print("\nNo new products added.")
+
+    for row in duplicate_rows:
+        call_apps_script(
+            script_url,
+            {"action": "mark", "key": secret, "row": row, "status": "duplicate", "note": "already tracked"},
+        )
+    for row in added_rows:
         call_apps_script(
             script_url,
             {"action": "mark", "key": secret, "row": row, "status": "done", "note": "added to tracked_products.json"},
         )
-
-    if added_count > 0:
-        with open(TRACKED_PATH, "w", encoding="utf-8") as f:
-            json.dump(tracked, f, ensure_ascii=False, indent=2)
-        print(f"\nAdded {added_count} new product(s) to {TRACKED_PATH}")
-    else:
-        print("\nNo new products added.")
 
     if args.run_update:
         print("\nRunning crawler/update.py...")

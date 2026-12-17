@@ -23,6 +23,24 @@ def load_existing() -> Dict[str, Dict[str, Any]]:
     return {p["id"]: p for p in data.get("products", [])}
 
 
+def _compact_promos(promos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [
+        {
+            "code": pr.get("code", ""),
+            "label": pr.get("label", ""),
+            "discountAmount": pr.get("discountAmount", 0),
+            "minAmount": pr.get("minAmount", 0),
+            "endDate": pr.get("endDate", ""),
+            "conditionText": pr.get("conditionText", ""),
+        }
+        for pr in (promos or [])
+    ]
+
+
+def _promos_signature(promos: List[Dict[str, Any]]) -> str:
+    return json.dumps(_compact_promos(promos), ensure_ascii=False, sort_keys=True)
+
+
 def build_demo_history(snapshot: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Create sample historical snapshots before today so chart UI & date inspector can be previewed."""
     today = datetime.strptime(snapshot["snapshotDate"], "%Y-%m-%d")
@@ -149,7 +167,7 @@ def main():
                     )
                 else:
                     diff_note = "가격 유지"
-                history.append({
+                hist_entry = {
                     "date": snapshot["snapshotDate"],
                     "time": time_str,
                     "slot": slot_str,
@@ -162,9 +180,14 @@ def main():
                     "isPrePoint": p["isPrePoint"],
                     "maxUsePointRate": p["maxUsePointRate"],
                     "note": diff_note,
-                    "paymentPromotions": snapshot.get("paymentPromotions", []),
                     "isDemo": False,
-                })
+                }
+                # Only store compact paymentPromotions in history if they differ from previous/current
+                curr_promos = snapshot.get("paymentPromotions", [])
+                prev_promos = last.get("paymentPromotions")
+                if prev_promos is not None and _promos_signature(prev_promos) != _promos_signature(curr_promos):
+                    hist_entry["paymentPromotions"] = _compact_promos(curr_promos)
+                history.append(hist_entry)
         else:
             p = snapshot["pricing"]
             history = [{
@@ -180,7 +203,6 @@ def main():
                 "isPrePoint": p["isPrePoint"],
                 "maxUsePointRate": p["maxUsePointRate"],
                 "note": "최초 수집",
-                "paymentPromotions": snapshot.get("paymentPromotions", []),
                 "isDemo": False,
             }]
 

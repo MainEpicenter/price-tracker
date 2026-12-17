@@ -6,6 +6,11 @@ LOG_DIR="$REPO_DIR/logs"
 LOG_FILE="$LOG_DIR/update.log"
 mkdir -p "$LOG_DIR"
 
+# Keep only the latest 2000 lines of update.log to prevent unbounded disk growth
+if [ -f "$LOG_FILE" ] && [ "$(wc -l < "$LOG_FILE")" -gt 2000 ]; then
+  tail -n 2000 "$LOG_FILE" > "${LOG_FILE}.tmp" && mv "${LOG_FILE}.tmp" "$LOG_FILE"
+fi
+
 timestamp() {
   date '+%Y-%m-%d %H:%M:%S'
 }
