@@ -138,12 +138,17 @@ def main():
             history = list(prev["history"])
             last = history[-1]
             p = snapshot["pricing"]
-            if last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]:
-                diff_note = (
-                    f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
-                    if last.get("date") == snapshot["snapshotDate"]
-                    else "가격 변동 감지"
-                )
+            date_changed = last.get("date") != snapshot["snapshotDate"]
+            price_changed = last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]
+            if date_changed or price_changed:
+                if price_changed:
+                    diff_note = (
+                        f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                        if not date_changed
+                        else f"가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                    )
+                else:
+                    diff_note = "가격 유지"
                 history.append({
                     "date": snapshot["snapshotDate"],
                     "time": time_str,

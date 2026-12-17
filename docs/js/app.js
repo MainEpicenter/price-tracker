@@ -966,6 +966,7 @@ function renderDetailSheet() {
       <div class="detail-summary">
         <div class="detail-brand-row">
           <span class="brand-tag-pill">${product.brand}</span>
+          ${product.updatedAt ? `<span style="font-size:11px;color:var(--text-muted);">확인 ${product.updatedAt.replace("T", " ").slice(5, 16)}</span>` : ""}
         </div>
         <div class="detail-name">${product.name}</div>
         <div class="price-caption">${activeSnapshot ? `${formatShortDate(activeSnapshot.date)} 당시 체감 최저가` : "내 조건 기준 체감 최저가"}</div>

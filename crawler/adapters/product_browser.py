@@ -17,7 +17,11 @@ def open_product_page(storage_state: str | None = None) -> Iterator[Page]:
     headless = sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=headless)
+        launch_kwargs = {"headless": headless}
+        if headless:
+            # Use full Chromium binary instead of chromium_headless_shell (fixes Zigzag blank page on ARM64 Linux)
+            launch_kwargs["channel"] = "chromium"
+        browser = playwright.chromium.launch(**launch_kwargs)
         try:
             ctx_kwargs = {"user_agent": WINDOWS_USER_AGENT}
             if storage_state and os.path.exists(storage_state):
