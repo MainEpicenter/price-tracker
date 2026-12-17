@@ -153,6 +153,13 @@ def main():
             slot_str = "오전" if now_dt.hour < 12 else "오후"
 
             prev = existing_map.get(snapshot["id"])
+            if (
+                snapshot.get("site") == "musinsa"
+                and not snapshot.get("paymentPromotions")
+                and prev
+                and prev.get("paymentPromotions")
+            ):
+                snapshot["paymentPromotions"] = prev["paymentPromotions"]
             if args.seed_demo_history:
                 history = build_demo_history(snapshot)
             elif prev and prev.get("history"):
@@ -225,21 +232,22 @@ def main():
                 f"img={'OK' if snapshot['image'] else 'NONE'}"
             )
 
-    # Build site-level auth alerts (e.g. Zigzag session expired)
+    # Build site-level auth alerts (e.g. Zigzag / Musinsa session expired)
     site_alerts: Dict[str, Any] = {}
-    zigzag_statuses = [p.get("authStatus") for p in updated_products if p.get("site") == "zigzag" and p.get("authStatus")]
-    if zigzag_statuses:
-        if "expired" in zigzag_statuses:
-            site_alerts["zigzag"] = {
-                "expired": True,
-                "message": "지그재그 로그인 세션이 만료되었습니다. 현재 비로그인 기본 판매가로 표시 중이며, 재로그인 후 회원 쿠폰가가 다시 반영됩니다.",
-            }
-        elif all(s == "none" for s in zigzag_statuses):
-            site_alerts["zigzag"] = {
-                "expired": False,
-                "unconfigured": True,
-                "message": "지그재그 로그인 세션이 아직 등록되지 않아 비로그인 기본 판매가로 표시 중입니다.",
-            }
+    for site_key, label in (("zigzag", "지그재그"), ("musinsa", "무신사")):
+        statuses = [p.get("authStatus") for p in updated_products if p.get("site") == site_key and p.get("authStatus")]
+        if statuses:
+            if "expired" in statuses:
+                site_alerts[site_key] = {
+                    "expired": True,
+                    "message": f"{label} 로그인 세션이 만료되었습니다. 현재 비로그인 기본 판매가로 표시 중이며, 재로그인 후 회원 쿠폰가가 다시 반영됩니다.",
+                }
+            elif all(s == "none" for s in statuses):
+                site_alerts[site_key] = {
+                    "expired": False,
+                    "unconfigured": True,
+                    "message": f"{label} 로그인 세션이 아직 등록되지 않아 비로그인 기본 판매가로 표시 중입니다.",
+                }
 
     now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

@@ -43,9 +43,25 @@ def main():
     print("브라우저가 열리면 무신사에 로그인해 주세요.")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
-        context = browser.new_context(user_agent=WINDOWS_USER_AGENT)
+        browser = p.chromium.launch(
+            headless=False,
+            args=["--disable-blink-features=AutomationControlled"],
+        )
+        context = browser.new_context(
+            user_agent=WINDOWS_USER_AGENT,
+            locale="ko-KR",
+            timezone_id="Asia/Seoul",
+            viewport={"width": 1920, "height": 1080},
+        )
         page = context.new_page()
+        try:
+            from playwright_stealth import Stealth
+
+            Stealth(
+                navigator_languages_override=("ko-KR", "ko", "en-US", "en")
+            ).apply_stealth_sync(page)
+        except ImportError:
+            pass
         page.goto("https://www.musinsa.com/auth/login", wait_until="domcontentloaded")
 
         if args.wait_login:
@@ -55,12 +71,15 @@ def main():
             while time.time() < deadline:
                 try:
                     cur_url = page.url.lower()
-                    if (
-                        "www.musinsa.com" in cur_url
+                    cookie_names = {c.get("name") for c in context.cookies() if "musinsa.com" in (c.get("domain") or "")}
+                    has_auth_cookie = bool({"app_atk", "myAInfo"} & cookie_names)
+                    url_logged_in = (
+                        "musinsa.com" in cur_url
                         and "/login" not in cur_url
                         and "/auth" not in cur_url
                         and "member.one.musinsa.com" not in cur_url
-                    ):
+                    )
+                    if has_auth_cookie or url_logged_in:
                         # Confirm login cookies exist after redirect settles
                         page.wait_for_timeout(2500)
                         logged_in = True

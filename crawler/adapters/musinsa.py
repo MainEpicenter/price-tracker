@@ -29,11 +29,24 @@ class MusinsaAdapter(SiteAdapter):
         path = self._get_storage_state_path()
         if not path:
             return None
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"  ! Warning: failed to load Musinsa storage state ({exc}); falling back to guest mode")
+            return None
         return {
-            "cookies": [c for c in data.get("cookies", []) if c.get("name") not in WAF_COOKIE_NAMES],
-            "origins": data.get("origins", []),
+            "cookies": [
+                c
+                for c in data.get("cookies", [])
+                if c.get("name") not in WAF_COOKIE_NAMES
+                and str(c.get("domain") or "").lstrip(".").endswith("musinsa.com")
+            ],
+            "origins": [
+                o
+                for o in data.get("origins", [])
+                if "musinsa.com" in str(o.get("origin") or "")
+            ],
         }
 
     def _fetch_html(self, url: str) -> str:
@@ -71,30 +84,58 @@ class MusinsaAdapter(SiteAdapter):
         return html
 
     def _fetch_html_via_browser(self, url: str) -> str:
-        html, _ = self._fetch_page_via_browser(url)
+        html, _, _ = self._fetch_page_via_browser(url)
         return html
 
-    def _fetch_page_via_browser(self, url: str) -> tuple[str, Optional[int]]:
+    def _fetch_page_via_browser(self, url: str) -> tuple[str, int, str]:
         storage_state = self._load_filtered_storage_state()
+        auth_status = "none"
+        usable_coupon_dc = 0
+        coupon_api_received = False
+
+        def _extract_coupon_dc(resp) -> None:
+            nonlocal usable_coupon_dc, coupon_api_received
+            if "getUsableCouponsByGoodsNo" not in resp.url or resp.status != 200:
+                return
+            coupon_api_received = True
+            try:
+                payload = resp.json()
+                items = (payload.get("data") or {}).get("list") or []
+                for item in items:
+                    dc = int(item.get("salePrice") or 0)
+                    if dc > usable_coupon_dc:
+                        usable_coupon_dc = dc
+            except Exception:
+                pass
+
         with open_product_page(storage_state=storage_state, stealth=True, rotate_user_agent=True) as page:
+            if storage_state:
+                page.on("response", _extract_coupon_dc)
+
             response = page.goto(url, wait_until="domcontentloaded")
             if response is None or not response.ok:
                 status = response.status if response else "no response"
                 raise RuntimeError(f"Musinsa returned HTTP {status} for {url}")
             page.locator('script#__NEXT_DATA__').wait_for(state="attached", timeout=20_000)
 
-            my_price: Optional[int] = None
             if storage_state:
                 try:
                     page.locator("text=나의 할인가").wait_for(state="visible", timeout=8_000)
-                    body_text = page.locator("body").inner_text()
-                    m = re.search(r"([\d,]+)\s*원\s*[\r\n\s]*나의 할인가", body_text)
-                    if m:
-                        my_price = int(m.group(1).replace(",", ""))
+                    auth_status = "valid"
+                    if not coupon_api_received:
+                        try:
+                            with page.expect_response(
+                                lambda r: "getUsableCouponsByGoodsNo" in r.url and r.status == 200,
+                                timeout=5_000,
+                            ) as resp_info:
+                                pass
+                            _extract_coupon_dc(resp_info.value)
+                        except Exception:
+                            pass
                 except Exception:
-                    my_price = None
+                    auth_status = "expired"
 
-            return page.content(), my_price
+            return page.content(), usable_coupon_dc, auth_status
 
     def _extract_next_data(self, html: str) -> Dict[str, Any]:
         m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html)
@@ -114,12 +155,13 @@ class MusinsaAdapter(SiteAdapter):
         return "https://image.msscdn.net/" + path
 
     def fetch_product(self, product_id: str, url: str, cached_html_path: Optional[str] = None) -> Dict[str, Any]:
-        my_price: Optional[int] = None
+        usable_coupon_dc = 0
+        auth_status = "none"
         if cached_html_path:
             with open(cached_html_path, encoding="utf-8", errors="ignore") as f:
                 html = f.read()
         elif self._get_storage_state_path():
-            html, my_price = self._fetch_page_via_browser(url)
+            html, usable_coupon_dc, auth_status = self._fetch_page_via_browser(url)
         else:
             html = self._fetch_html(url)
 
@@ -189,9 +231,9 @@ class MusinsaAdapter(SiteAdapter):
         normal_price = int(gp.get("normalPrice") or sale_price)
         coupon_dc_price = int(detail_data.get("couponDcPrice") or 0)
         coupon_price = int(gp.get("couponPrice") or (sale_price - coupon_dc_price))
-        if my_price and 0 < my_price < coupon_price:
-            coupon_price = my_price
-            coupon_dc_price = max(0, sale_price - coupon_price)
+        if usable_coupon_dc > coupon_dc_price and usable_coupon_dc < sale_price:
+            coupon_dc_price = usable_coupon_dc
+            coupon_price = max(0, sale_price - coupon_dc_price)
 
         now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
         today_str = datetime.now().strftime("%Y-%m-%d")
@@ -212,12 +254,13 @@ class MusinsaAdapter(SiteAdapter):
             "category": detail_data.get("optKindCd") or "",
             "isSoldOut": is_sold_out,
             "soldOutLabel": "품절" if is_sold_out else "",
+            "authStatus": auth_status,
             "updatedAt": now_iso,
             "pricing": {
                 "normalPrice": normal_price,
                 "salePrice": sale_price,
                 "discountRate": int(gp.get("discountRate") or 0),
-                "couponDiscount": bool(gp.get("couponDiscount", False)),
+                "couponDiscount": bool(gp.get("couponDiscount", False)) or coupon_dc_price > 0,
                 "couponDcPrice": coupon_dc_price,
                 "couponPrice": coupon_price,
                 "isLimitedDc": bool(detail_data.get("isLimitedDc", False)),
