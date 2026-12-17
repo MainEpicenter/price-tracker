@@ -179,15 +179,20 @@ def main():
                         "couponDiscount": p["couponDiscount"],
                         "isLimitedDc": p["isLimitedDc"],
                         "isLimitedCoupon": p["isLimitedCoupon"],
+                        "isRestictedUsePoint": p["isRestictedUsePoint"],
                         "isPrePoint": p["isPrePoint"],
                         "maxUsePointRate": p["maxUsePointRate"],
                         "note": diff_note,
                         "isDemo": False,
                     }
-                    # Only store compact paymentPromotions in history if they differ from previous/current
+                    # Only store compact paymentPromotions in history if they actually changed
                     curr_promos = snapshot.get("paymentPromotions", [])
-                    prev_promos = last.get("paymentPromotions")
-                    if prev_promos is not None and _promos_signature(prev_promos) != _promos_signature(curr_promos):
+                    prev_promos = (
+                        last.get("paymentPromotions")
+                        if last.get("paymentPromotions") is not None
+                        else prev.get("paymentPromotions", [])
+                    )
+                    if _promos_signature(prev_promos) != _promos_signature(curr_promos):
                         hist_entry["paymentPromotions"] = _compact_promos(curr_promos)
                     history.append(hist_entry)
             else:
@@ -202,6 +207,7 @@ def main():
                     "couponDiscount": p["couponDiscount"],
                     "isLimitedDc": p["isLimitedDc"],
                     "isLimitedCoupon": p["isLimitedCoupon"],
+                    "isRestictedUsePoint": p["isRestictedUsePoint"],
                     "isPrePoint": p["isPrePoint"],
                     "maxUsePointRate": p["maxUsePointRate"],
                     "note": "최초 수집",

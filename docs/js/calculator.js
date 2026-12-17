@@ -40,7 +40,7 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
       ? overrideSnapshot.maxUsePointRate
       : p.maxUsePointRate;
 
-const floor10 = (n) => Math.floor(Math.max(0, n) / 10) * 10;
+  const floor10 = (n) => Math.floor(Math.max(0, n) / 10) * 10;
 
   // 1. Coupon discount
   let couponDiscount = 0;
@@ -63,7 +63,12 @@ const floor10 = (n) => Math.floor(Math.max(0, n) / 10) * 10;
   // 3. Reward points / mileage usage
   // - Musinsa: applied after grade discount, floored to 10원
   // - Zigzag: applied on salePrice (before coupon), floored to 10원 (e.g. 29,900 * 3% = 897 -> 890원)
-  const pointsEligible = !p.isRestictedUsePoint && maxUsePointRate > 0;
+  const isRestictedUsePoint = overrideSnapshot
+    ? typeof overrideSnapshot.isRestictedUsePoint === "boolean"
+      ? overrideSnapshot.isRestictedUsePoint
+      : maxUsePointRate <= 0
+    : Boolean(p.isRestictedUsePoint);
+  const pointsEligible = !isRestictedUsePoint && maxUsePointRate > 0;
   const maxUsablePoints = pointsEligible
     ? product.site === "musinsa"
       ? floor10(afterGrade * maxUsePointRate)

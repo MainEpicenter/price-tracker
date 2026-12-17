@@ -58,7 +58,7 @@ function parseSupportedUrl(raw) {
 
 function isShortShareUrl(raw) {
   const u = String(raw || "").trim();
-  return /^https?:\/\/(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
+  return /^https?:\/\/(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
 }
 
 function normalizeUrlKey(raw) {
@@ -240,7 +240,7 @@ function computeProductMetrics(product, calcSettings) {
     }
   }
   const hasTwoWeeks = trackedDays >= 14;
-  const isAllTimeLow = hasTwoWeeks && calc.finalPrice <= minEff;
+  const isAllTimeLow = !product.isSoldOut && hasTwoWeeks && calc.finalPrice <= minEff;
   const priceDiff = series.length >= 2 ? series[series.length - 1] - series[series.length - 2] : 0;
 
   let signal;

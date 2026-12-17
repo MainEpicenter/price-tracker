@@ -29,7 +29,10 @@ timestamp() {
   cd "$REPO_DIR"
 
   git pull --rebase --autostash origin main
-  "$REPO_DIR/.venv/bin/python" crawler/sync_requests.py --run-update
+  if ! "$REPO_DIR/.venv/bin/python" crawler/sync_requests.py; then
+    echo "[$(timestamp)] Warning: sync_requests.py failed; continuing with price update."
+  fi
+  "$REPO_DIR/.venv/bin/python" crawler/update.py
 
   if ! git diff --quiet -- crawler/tracked_products.json docs/data/products.json; then
     git add crawler/tracked_products.json docs/data/products.json

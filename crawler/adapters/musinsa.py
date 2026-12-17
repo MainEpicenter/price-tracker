@@ -17,6 +17,10 @@ class MusinsaAdapter(SiteAdapter):
             "curl",
             "-s",
             "-L",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "25",
             "-w",
             "\n__HTTP_STATUS__:%{http_code}",
             "-H",
@@ -25,9 +29,12 @@ class MusinsaAdapter(SiteAdapter):
             "Accept-Language: ko-KR,ko;q=0.9",
             url,
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="ignore")
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=30)
+        except subprocess.TimeoutExpired:
+            return self._fetch_html_via_browser(url)
         if res.returncode != 0:
-            raise RuntimeError(f"curl failed ({res.returncode}): {res.stderr}")
+            return self._fetch_html_via_browser(url)
         if "__HTTP_STATUS__:" not in res.stdout:
             raise RuntimeError("Unexpected curl response format")
         html, status = res.stdout.rsplit("__HTTP_STATUS__:", 1)
