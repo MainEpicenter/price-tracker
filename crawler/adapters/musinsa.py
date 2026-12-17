@@ -120,7 +120,7 @@ class MusinsaAdapter(SiteAdapter):
 
             if storage_state:
                 try:
-                    page.locator("text=나의 할인가").wait_for(state="visible", timeout=8_000)
+                    page.locator("text=나의 할인가").first.wait_for(state="visible", timeout=8_000)
                     auth_status = "valid"
                     if not coupon_api_received:
                         try:
@@ -129,11 +129,12 @@ class MusinsaAdapter(SiteAdapter):
                                 timeout=5_000,
                             ) as resp_info:
                                 pass
-                            _extract_coupon_dc(resp_info.value)
+                            if not coupon_api_received:
+                                _extract_coupon_dc(resp_info.value)
                         except Exception:
                             pass
                 except Exception:
-                    auth_status = "expired"
+                    auth_status = "valid" if coupon_api_received else "expired"
 
             return page.content(), usable_coupon_dc, auth_status
 
@@ -241,6 +242,8 @@ class MusinsaAdapter(SiteAdapter):
         is_sold_out = bool(detail_data.get("isOutOfStock")) or str(
             detail_data.get("goodsSaleType") or ""
         ).upper() in {"SOLDOUT", "SOLD_OUT", "STOP_SALE"}
+        if is_sold_out and auth_status == "expired":
+            auth_status = "unknown"
 
         return {
             "id": f"musinsa_{product_id}",

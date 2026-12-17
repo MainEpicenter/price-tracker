@@ -106,8 +106,16 @@ def open_product_page(
     rotate_user_agent: bool = False,
 ) -> Iterator[Page]:
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
+    selected_ua = random.choice(USER_AGENTS) if rotate_user_agent else WINDOWS_USER_AGENT
+    if "Macintosh" in selected_ua:
+        platform_override = "MacIntel"
+    elif "Linux" in selected_ua:
+        platform_override = "Linux x86_64"
+    else:
+        platform_override = "Win32"
+
     ctx_kwargs = {
-        "user_agent": random.choice(USER_AGENTS) if rotate_user_agent else WINDOWS_USER_AGENT,
+        "user_agent": selected_ua,
         "locale": "ko-KR",
         "timezone_id": "Asia/Seoul",
         "viewport": {"width": 1920, "height": 1080},
@@ -122,7 +130,8 @@ def open_product_page(
             from playwright_stealth import Stealth
 
             Stealth(
-                navigator_languages_override=("ko-KR", "ko", "en-US", "en")
+                navigator_languages_override=("ko-KR", "ko", "en-US", "en"),
+                navigator_platform_override=platform_override,
             ).apply_stealth_sync(page)
         page.set_default_timeout(30_000)
         return page
