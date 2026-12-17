@@ -84,12 +84,16 @@ class OliveYoungAdapter(SiteAdapter):
             ).evaluate_all("images => [...new Set(images.map(image => image.src))]")
             thumb = images[0] if images else ""
 
-            # Detect sold-out / temporarily out-of-stock buttons
-            page.wait_for_timeout(1200)
+            # Wait for Olive Young real-time stock API to update initial '장바구니/바로구매' buttons into '일시품절/품절'
+            try:
+                page.wait_for_load_state("networkidle", timeout=5000)
+            except Exception:
+                pass
+            page.wait_for_timeout(3500)
             btn_texts = [t.strip() for t in page.locator("button").all_inner_texts() if t and t.strip()]
             is_sold_out = False
             sold_out_label = ""
-            if any("일시품절" in t for t in btn_texts):
+            if any("일시품절" in t for t in btn_texts) or any("재입고 알림" in t for t in btn_texts):
                 is_sold_out = True
                 sold_out_label = "일시품절"
             elif any(t == "품절" or "품절된 상품" in t for t in btn_texts):
