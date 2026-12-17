@@ -71,7 +71,11 @@ def main():
             while time.time() < deadline:
                 try:
                     cur_url = page.url.lower()
-                    cookie_names = {c.get("name") for c in context.cookies() if "musinsa.com" in (c.get("domain") or "")}
+                    cookie_names = {
+                        c.get("name")
+                        for c in context.cookies()
+                        if "musinsa.com" in (c.get("domain") or "") and str(c.get("value") or "").strip()
+                    }
                     has_auth_cookie = bool({"app_atk", "myAInfo"} & cookie_names)
                     url_logged_in = (
                         "musinsa.com" in cur_url
