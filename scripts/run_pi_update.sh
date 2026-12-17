@@ -4,7 +4,15 @@ set -euo pipefail
 REPO_DIR="$HOME/project/price-tracker"
 LOG_DIR="$REPO_DIR/logs"
 LOG_FILE="$LOG_DIR/update.log"
+LOCK_FILE="/tmp/price-tracker-update.lock"
 mkdir -p "$LOG_DIR"
+
+# Prevent overlapping cron/manual runs
+exec 200>"$LOCK_FILE"
+if ! flock -n 200; then
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] Another update is already running; exiting." >> "$LOG_FILE"
+  exit 0
+fi
 
 # Keep only the latest 2000 lines of update.log to prevent unbounded disk growth
 if [ -f "$LOG_FILE" ] && [ "$(wc -l < "$LOG_FILE")" -gt 2000 ]; then

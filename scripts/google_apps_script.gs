@@ -88,15 +88,27 @@ function parseProductUrl_(rawUrl) {
   return null;
 }
 
+const ALLOWED_SHORT_HOSTS =
+  /^(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)$/i;
+
+function extractHost_(url) {
+  const m = String(url || "").trim().match(/^https?:\/\/([^\/?#]+)/i);
+  return m ? m[1].toLowerCase() : "";
+}
+
 /**
- * 단축/공유 URL (예: musinsa.onelink.me/..., oy.run/..., s.zigzag.kr/...)의
- * HTTP 리다이렉트(Location)를 최대 5회 따라가 실제 원본 상품 URL을 얻습니다.
+ * 단축/공유 URL (허용된 도메인 화이트리스트만)의 HTTP 리다이렉트(Location) 및
+ * oy.run targetUrl을 최대 5회 따라가 실제 원본 상품 URL을 얻습니다.
  */
 function resolveShortUrl_(rawUrl) {
   let current = String(rawUrl || "").trim();
   for (let hop = 0; hop < 5; hop++) {
     if (parseProductUrl_(current)) {
       return current;
+    }
+    const host = extractHost_(current);
+    if (!ALLOWED_SHORT_HOSTS.test(host)) {
+      break;
     }
     try {
       const resp = UrlFetchApp.fetch(current, {
@@ -172,41 +184,57 @@ function doPost(e) {
       });
     }
 
-    const sheet = getSheet_();
-    const rows = sheet.getDataRange().getValues();
-    const todayPrefix = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd");
-    let todayCount = 0;
-
-    for (let i = 1; i < rows.length; i++) {
-      const [ts, site, pid] = rows[i];
-      if (String(ts).startsWith(todayPrefix)) {
-        todayCount++;
-      }
-      if (String(site) === parsed.site && String(pid) === parsed.productId) {
-        return jsonResponse_({
-          ok: false,
-          duplicate: true,
-          error: "이미 요청되었거나 추적 목록에 있는 상품입니다.",
-        });
-      }
-    }
-
-    if (todayCount >= MAX_DAILY_REQUESTS) {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) {
       return jsonResponse_({
         ok: false,
-        error: "오늘 접수 가능한 요청 한도에 도달했습니다. 내일 다시 시도해 주세요.",
+        error: "다른 요청을 처리 중입니다. 잠시 후 다시 시도해 주세요.",
       });
     }
 
-    const nowStr = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss");
-    sheet.appendRow([nowStr, parsed.site, parsed.productId, parsed.url, "pending", ""]);
+    try {
+      const sheet = getSheet_();
+      const rows = sheet.getDataRange().getValues();
+      const todayPrefix = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd");
+      let todayCount = 0;
 
-    return jsonResponse_({
-      ok: true,
-      site: parsed.site,
-      productId: parsed.productId,
-      message: "요청이 접수되었습니다! 다음 업데이트 주기에 자동 반영됩니다.",
-    });
+      for (let i = 1; i < rows.length; i++) {
+        const [ts, site, pid] = rows[i];
+        const rowDate =
+          ts instanceof Date
+            ? Utilities.formatDate(ts, "Asia/Seoul", "yyyy-MM-dd")
+            : String(ts || "").slice(0, 10);
+        if (rowDate === todayPrefix) {
+          todayCount++;
+        }
+        if (String(site) === parsed.site && String(pid) === parsed.productId) {
+          return jsonResponse_({
+            ok: false,
+            duplicate: true,
+            error: "이미 요청되었거나 추적 목록에 있는 상품입니다.",
+          });
+        }
+      }
+
+      if (todayCount >= MAX_DAILY_REQUESTS) {
+        return jsonResponse_({
+          ok: false,
+          error: "오늘 접수 가능한 요청 한도에 도달했습니다. 내일 다시 시도해 주세요.",
+        });
+      }
+
+      const nowStr = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss");
+      sheet.appendRow([nowStr, parsed.site, parsed.productId, parsed.url, "pending", ""]);
+
+      return jsonResponse_({
+        ok: true,
+        site: parsed.site,
+        productId: parsed.productId,
+        message: "요청이 접수되었습니다! 다음 업데이트 주기에 자동 반영됩니다.",
+      });
+    } finally {
+      lock.releaseLock();
+    }
   } catch (err) {
     return jsonResponse_({
       ok: false,
@@ -262,4 +290,13 @@ function doGet(e) {
   }
 
   return jsonResponse_({ ok: false, error: "Unknown action" });
+}
+
+/**
+ * 최초 1회 외부 URL 조회(UrlFetchApp) 권한 승인 및 단축 링크 테스트용 함수
+ */
+function testShortUrls() {
+  Logger.log("musinsa: " + resolveShortUrl_("https://musinsa.onelink.me/PvkC/ofdotywj"));
+  Logger.log("oliveyoung: " + resolveShortUrl_("https://oy.run/LJEcINoMbuTdKv"));
+  Logger.log("zigzag: " + resolveShortUrl_("https://s.zigzag.kr/kvC4cWg0Nz"));
 }

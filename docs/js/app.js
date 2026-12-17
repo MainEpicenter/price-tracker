@@ -452,8 +452,9 @@ function renderBrandFilterBar() {
     </button>`,
     ...brands.map(([brand, cnt]) => {
       const active = isBrandSelected(brand);
-      return `<button class="brand-pill ${active ? "active" : ""}" data-brand="${brand.replace(/"/g, "&quot;")}" type="button">
-          ${brand} <span class="brand-pill-cnt">${cnt}</span>
+      const safeBrand = escapeHTML(brand);
+      return `<button class="brand-pill ${active ? "active" : ""}" data-brand="${safeBrand}" type="button">
+          ${safeBrand} <span class="brand-pill-cnt">${cnt}</span>
         </button>`;
     }),
   ];
@@ -551,6 +552,7 @@ function bindControls() {
   // Sort & View mode
   document.getElementById("sort-select").addEventListener("change", (e) => {
     state.sortBy = e.target.value;
+    savePrefs();
     renderProducts();
   });
 
@@ -1232,7 +1234,7 @@ init().catch((err) => {
   console.error(err);
   document.getElementById("products-container").innerHTML = `
     <div style="padding:28px;text-align:center;color:#f04452;background:#fff;border-radius:16px;">
-      데이터를 불러오지 못했습니다. (${err.message})
+      데이터를 불러오지 못했습니다. (${escapeHTML(err.message)})
     </div>
   `;
 });

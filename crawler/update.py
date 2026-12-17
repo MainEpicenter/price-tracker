@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from crawler.adapters import get_adapter
+from crawler.adapters.product_browser import browser_session
 
 TRACKED_PATH = BASE_DIR / "crawler" / "tracked_products.json"
 OUTPUT_PATH = BASE_DIR / "docs" / "data" / "products.json"
@@ -123,51 +124,75 @@ def main():
     existing_map = load_existing()
     updated_products = []
 
-    for idx, item in enumerate(tracked):
-        site = item["site"]
-        pid = str(item["productId"])
-        url = item["url"]
-        adapter = get_adapter(site)
-        cached_path = cached_map.get(pid)
+    with browser_session():
+        for idx, item in enumerate(tracked):
+            site = item["site"]
+            pid = str(item["productId"])
+            url = item["url"]
+            adapter = get_adapter(site)
+            cached_path = cached_map.get(pid)
 
-        if idx > 0 and not cached_path:
-            time.sleep(1.5)
+            if idx > 0 and not cached_path:
+                time.sleep(1.5)
 
-        print(f"[{site}] Fetching {pid} ({'cached' if cached_path else 'live'})...")
-        try:
-            snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
-        except Exception as exc:
-            prev = existing_map.get(f"{site}_{pid}")
-            if prev:
-                print(f"  ! Failed ({exc}); keeping previous snapshot for {site}_{pid}")
-                updated_products.append(prev)
+            print(f"[{site}] Fetching {pid} ({'cached' if cached_path else 'live'})...")
+            try:
+                snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
+            except Exception as exc:
+                prev = existing_map.get(f"{site}_{pid}")
+                if prev:
+                    print(f"  ! Failed ({exc}); keeping previous snapshot for {site}_{pid}")
+                    updated_products.append(prev)
+                    continue
+                print(f"  ! Failed ({exc}); skipping new product {site}_{pid} for now")
                 continue
-            print(f"  ! Failed ({exc}); skipping new product {site}_{pid} for now")
-            continue
 
-        now_dt = datetime.now()
-        time_str = now_dt.strftime("%H:%M")
-        slot_str = "오전" if now_dt.hour < 12 else "오후"
+            now_dt = datetime.now()
+            time_str = now_dt.strftime("%H:%M")
+            slot_str = "오전" if now_dt.hour < 12 else "오후"
 
-        prev = existing_map.get(snapshot["id"])
-        if args.seed_demo_history:
-            history = build_demo_history(snapshot)
-        elif prev and prev.get("history"):
-            history = list(prev["history"])
-            last = history[-1]
-            p = snapshot["pricing"]
-            date_changed = last.get("date") != snapshot["snapshotDate"]
-            price_changed = last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]
-            if date_changed or price_changed:
-                if price_changed:
-                    diff_note = (
-                        f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
-                        if not date_changed
-                        else f"가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
-                    )
-                else:
-                    diff_note = "가격 유지"
-                hist_entry = {
+            prev = existing_map.get(snapshot["id"])
+            if args.seed_demo_history:
+                history = build_demo_history(snapshot)
+            elif prev and prev.get("history"):
+                history = list(prev["history"])
+                last = history[-1]
+                p = snapshot["pricing"]
+                date_changed = last.get("date") != snapshot["snapshotDate"]
+                price_changed = last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]
+                if date_changed or price_changed:
+                    if price_changed:
+                        diff_note = (
+                            f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                            if not date_changed
+                            else f"가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                        )
+                    else:
+                        diff_note = "가격 유지"
+                    hist_entry = {
+                        "date": snapshot["snapshotDate"],
+                        "time": time_str,
+                        "slot": slot_str,
+                        "salePrice": p["salePrice"],
+                        "couponPrice": p["couponPrice"],
+                        "couponDcPrice": p["couponDcPrice"],
+                        "couponDiscount": p["couponDiscount"],
+                        "isLimitedDc": p["isLimitedDc"],
+                        "isLimitedCoupon": p["isLimitedCoupon"],
+                        "isPrePoint": p["isPrePoint"],
+                        "maxUsePointRate": p["maxUsePointRate"],
+                        "note": diff_note,
+                        "isDemo": False,
+                    }
+                    # Only store compact paymentPromotions in history if they differ from previous/current
+                    curr_promos = snapshot.get("paymentPromotions", [])
+                    prev_promos = last.get("paymentPromotions")
+                    if prev_promos is not None and _promos_signature(prev_promos) != _promos_signature(curr_promos):
+                        hist_entry["paymentPromotions"] = _compact_promos(curr_promos)
+                    history.append(hist_entry)
+            else:
+                p = snapshot["pricing"]
+                history = [{
                     "date": snapshot["snapshotDate"],
                     "time": time_str,
                     "slot": slot_str,
@@ -179,42 +204,19 @@ def main():
                     "isLimitedCoupon": p["isLimitedCoupon"],
                     "isPrePoint": p["isPrePoint"],
                     "maxUsePointRate": p["maxUsePointRate"],
-                    "note": diff_note,
+                    "note": "최초 수집",
                     "isDemo": False,
-                }
-                # Only store compact paymentPromotions in history if they differ from previous/current
-                curr_promos = snapshot.get("paymentPromotions", [])
-                prev_promos = last.get("paymentPromotions")
-                if prev_promos is not None and _promos_signature(prev_promos) != _promos_signature(curr_promos):
-                    hist_entry["paymentPromotions"] = _compact_promos(curr_promos)
-                history.append(hist_entry)
-        else:
-            p = snapshot["pricing"]
-            history = [{
-                "date": snapshot["snapshotDate"],
-                "time": time_str,
-                "slot": slot_str,
-                "salePrice": p["salePrice"],
-                "couponPrice": p["couponPrice"],
-                "couponDcPrice": p["couponDcPrice"],
-                "couponDiscount": p["couponDiscount"],
-                "isLimitedDc": p["isLimitedDc"],
-                "isLimitedCoupon": p["isLimitedCoupon"],
-                "isPrePoint": p["isPrePoint"],
-                "maxUsePointRate": p["maxUsePointRate"],
-                "note": "최초 수집",
-                "isDemo": False,
-            }]
+                }]
 
-        snapshot["history"] = history
-        updated_products.append(snapshot)
-        print(
-            f"  -> {snapshot['brand']} | {snapshot['name']} | "
-            f"normal={snapshot['pricing']['normalPrice']:,} | "
-            f"sale={snapshot['pricing']['salePrice']:,} | "
-            f"coupon={snapshot['pricing']['couponPrice']:,} | "
-            f"img={'OK' if snapshot['image'] else 'NONE'}"
-        )
+            snapshot["history"] = history
+            updated_products.append(snapshot)
+            print(
+                f"  -> {snapshot['brand']} | {snapshot['name']} | "
+                f"normal={snapshot['pricing']['normalPrice']:,} | "
+                f"sale={snapshot['pricing']['salePrice']:,} | "
+                f"coupon={snapshot['pricing']['couponPrice']:,} | "
+                f"img={'OK' if snapshot['image'] else 'NONE'}"
+            )
 
     # Build site-level auth alerts (e.g. Zigzag session expired)
     site_alerts: Dict[str, Any] = {}
