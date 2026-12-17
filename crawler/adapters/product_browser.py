@@ -32,6 +32,7 @@ def browser_session() -> Iterator[None]:
         yield
         return
 
+    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
     with sync_playwright() as playwright:
         browser = _launch_browser(playwright)
         _SHARED_BROWSER = browser
@@ -44,6 +45,7 @@ def browser_session() -> Iterator[None]:
 
 @contextmanager
 def open_product_page(storage_state: str | None = None) -> Iterator[Page]:
+    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
     ctx_kwargs = {"user_agent": WINDOWS_USER_AGENT}
     if storage_state and os.path.exists(storage_state):
         ctx_kwargs["storage_state"] = storage_state
