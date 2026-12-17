@@ -522,8 +522,8 @@
       "name": "피지오겔 DMT 마일드 립밤 4.2g 2입 기획",
       "image": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/10/0000/0023/A00000023218912ko.jpg?l=ko&QT=85&SF=webp&sharpen=1x0.5",
       "category": "BEAUTY",
-      "isSoldOut": false,
-      "soldOutLabel": "",
+      "isSoldOut": true,
+      "soldOutLabel": "일시품절",
       "updatedAt": "2026-12-17T22:20:47+09:00",
       "pricing": {
         "normalPrice": 19800,
