@@ -134,13 +134,18 @@ class ZigzagAdapter(SiteAdapter):
                     est_btn.click(timeout=3000)
                     page.wait_for_timeout(600)
                     expanded_text = page.locator("body").inner_text()
-                    m_rate = re.search(r"사용한도\s*:\s*기본\s*([0-9]+(?:\.[0-9]+)?)%", expanded_text)
-                    if m_rate:
-                        max_mileage_rate = round(float(m_rate.group(1)) / 100.0, 4)
-                        is_mileage_restricted = max_mileage_rate <= 0.0
-                    elif "보유 마일리지" in expanded_text:
-                        max_mileage_rate = 0.03
-                        is_mileage_restricted = False
+                    idx_mileage = expanded_text.find("보유 마일리지")
+                    if idx_mileage != -1:
+                        mileage_chunk = expanded_text[idx_mileage : idx_mileage + 120]
+                        m_rate = re.search(r"사용한도\s*:\s*기본\s*([0-9]+(?:\.[0-9]+)?)%", mileage_chunk)
+                        if m_rate:
+                            rate_val = round(float(m_rate.group(1)) / 100.0, 4)
+                            if 0.0 < rate_val <= 0.5:
+                                max_mileage_rate = rate_val
+                                is_mileage_restricted = False
+                        else:
+                            max_mileage_rate = 0.03
+                            is_mileage_restricted = False
                 except Exception:
                     pass
 

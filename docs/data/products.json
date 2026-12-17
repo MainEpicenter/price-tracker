@@ -1349,7 +1349,7 @@
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": false,
-        "maxUsePointRate": 1.0
+        "maxUsePointRate": 0.03
       },
       "paymentPromotions": [],
       "snapshotDate": "2026-12-17",
@@ -1379,7 +1379,7 @@
           "isLimitedDc": true,
           "isLimitedCoupon": false,
           "isPrePoint": false,
-          "maxUsePointRate": 1.0,
+          "maxUsePointRate": 0.03,
           "note": "가격 변동 (55,920원 → 59,410원)",
           "paymentPromotions": [],
           "isDemo": false
