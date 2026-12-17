@@ -84,33 +84,42 @@ class MusinsaAdapter(SiteAdapter):
         return html
 
     def _fetch_html_via_browser(self, url: str) -> str:
-        html, _, _ = self._fetch_page_via_browser(url)
+        html, _, _, _ = self._fetch_page_via_browser(url)
         return html
 
-    def _fetch_page_via_browser(self, url: str) -> tuple[str, int, str]:
+    def _fetch_page_via_browser(self, url: str) -> tuple[str, int, str, Dict[str, Any]]:
         storage_state = self._load_filtered_storage_state()
         auth_status = "none"
         usable_coupon_dc = 0
         coupon_api_received = False
+        xhr_promo_data: Dict[str, Any] = {}
 
-        def _extract_coupon_dc(resp) -> None:
-            nonlocal usable_coupon_dc, coupon_api_received
-            if "getUsableCouponsByGoodsNo" not in resp.url or resp.status != 200:
+        def _on_response(resp) -> None:
+            nonlocal usable_coupon_dc, coupon_api_received, xhr_promo_data
+            if resp.status != 200:
                 return
-            coupon_api_received = True
-            try:
-                payload = resp.json()
-                items = (payload.get("data") or {}).get("list") or []
-                for item in items:
-                    dc = int(item.get("salePrice") or 0)
-                    if dc > usable_coupon_dc:
-                        usable_coupon_dc = dc
-            except Exception:
-                pass
+            if "getUsableCouponsByGoodsNo" in resp.url:
+                coupon_api_received = True
+                try:
+                    payload = resp.json()
+                    items = (payload.get("data") or {}).get("list") or []
+                    for item in items:
+                        dc = int(item.get("salePrice") or 0)
+                        if dc > usable_coupon_dc:
+                            usable_coupon_dc = dc
+                except Exception:
+                    pass
+            elif "/card-promotion" in resp.url and "musinsa.com" in resp.url:
+                try:
+                    payload = resp.json()
+                    data = payload.get("data")
+                    if isinstance(data, dict) and data.get("promotions"):
+                        xhr_promo_data = data
+                except Exception:
+                    pass
 
         with open_product_page(storage_state=storage_state, stealth=True, rotate_user_agent=True) as page:
-            if storage_state:
-                page.on("response", _extract_coupon_dc)
+            page.on("response", _on_response)
 
             response = page.goto(url, wait_until="domcontentloaded")
             if response is None or not response.ok:
@@ -130,13 +139,25 @@ class MusinsaAdapter(SiteAdapter):
                             ) as resp_info:
                                 pass
                             if not coupon_api_received:
-                                _extract_coupon_dc(resp_info.value)
+                                _on_response(resp_info.value)
                         except Exception:
                             pass
                 except Exception:
                     auth_status = "valid" if coupon_api_received else "expired"
 
-            return page.content(), usable_coupon_dc, auth_status
+            if not xhr_promo_data:
+                try:
+                    with page.expect_response(
+                        lambda r: "/card-promotion" in r.url and "musinsa.com" in r.url and r.status == 200,
+                        timeout=3_000,
+                    ) as promo_resp:
+                        pass
+                    if not xhr_promo_data:
+                        _on_response(promo_resp.value)
+                except Exception:
+                    pass
+
+            return page.content(), usable_coupon_dc, auth_status, xhr_promo_data
 
     def _extract_next_data(self, html: str) -> Dict[str, Any]:
         m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html)
@@ -158,11 +179,12 @@ class MusinsaAdapter(SiteAdapter):
     def fetch_product(self, product_id: str, url: str, cached_html_path: Optional[str] = None) -> Dict[str, Any]:
         usable_coupon_dc = 0
         auth_status = "none"
+        xhr_promo_data: Dict[str, Any] = {}
         if cached_html_path:
             with open(cached_html_path, encoding="utf-8", errors="ignore") as f:
                 html = f.read()
         elif self._get_storage_state_path():
-            html, usable_coupon_dc, auth_status = self._fetch_page_via_browser(url)
+            html, usable_coupon_dc, auth_status, xhr_promo_data = self._fetch_page_via_browser(url)
         else:
             html = self._fetch_html(url)
 
@@ -179,6 +201,9 @@ class MusinsaAdapter(SiteAdapter):
                 detail_data = q.get("state", {}).get("data", {}).get("data", {}) or {}
             elif len(qkey) >= 1 and qkey[0] == "Card_Promotion":
                 promo_data = q.get("state", {}).get("data", {}).get("data", {}) or {}
+
+        if not (promo_data.get("promotions")) and xhr_promo_data:
+            promo_data = xhr_promo_data
 
         if not detail_data:
             raise RuntimeError(f"Detail query not found for Musinsa product {product_id}")
