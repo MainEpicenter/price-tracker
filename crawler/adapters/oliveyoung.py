@@ -3,23 +3,14 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
 
-from playwright.sync_api import TimeoutError
+from playwright.sync_api import Page, TimeoutError
 
 from .base import SiteAdapter
 from .product_browser import open_product_page
 
-TITLE = 'h3[class*="GoodsDetailInfo_title__"]'
-BRAND = (
-    'button[class*="TopUtils_btn-brand__"], '
-    'a[class*="TopUtils_btn-brand__"], '
-    'a[class*="GoodsDetailInfo_brand__"], '
-    'span[class*="GoodsDetailInfo_brand__"]'
-)
-ORIGINAL_PRICE = '[data-qa-name="text-product-original-price"]'
-DISPLAY_PRICE = (
-    '[data-qa-name="text-product-discount-price"], '
-    'span[class*="GoodsDetailInfo_price__"]'
-)
+QA_TITLE = '[data-qa-name="text-product-title"]'
+QA_ORIGINAL_PRICE = '[data-qa-name="text-product-original-price"]'
+QA_DISPLAY_PRICE = '[data-qa-name="text-product-discount-price"]'
 PRODUCT_PATH = "/store/goods/getGoodsDetail.do"
 
 
@@ -28,6 +19,15 @@ def _parse_won(text: Optional[str]) -> int:
         return 0
     digits = re.sub(r"[^0-9]", "", str(text))
     return int(digits) if digits else 0
+
+
+def _get_meta(page: Page, prop: str) -> str:
+    loc = page.locator(f'meta[property="{prop}"], meta[name="{prop}"]')
+    if loc.count():
+        val = loc.first.get_attribute("content")
+        if val:
+            return val.strip()
+    return ""
 
 
 class OliveYoungAdapter(SiteAdapter):
@@ -53,23 +53,41 @@ class OliveYoungAdapter(SiteAdapter):
                 status = response.status if response else "응답 없음"
                 raise RuntimeError(f"올리브영 상품 페이지를 열 수 없습니다 ({status}).")
 
+            # Wait for stable QA title attribute (zero CSS class dependency)
+            name = ""
             try:
-                name = page.locator(TITLE).inner_text().strip()
-            except TimeoutError as exc:
-                raise RuntimeError("올리브영 상품 상세 화면에서 상품명을 찾지 못했습니다.") from exc
+                page.locator(QA_TITLE).first.wait_for(timeout=20_000)
+                name = page.locator(QA_TITLE).first.inner_text().strip()
+            except TimeoutError:
+                name = _get_meta(page, "eg:itemName")
+                if not name:
+                    og_title = _get_meta(page, "og:title")
+                    name = re.sub(r"\s*\|\s*올리브영\s*$", "", og_title).strip()
+            if not name:
+                raise RuntimeError("올리브영 상품 상세 화면에서 상품명을 찾지 못했습니다.")
 
-            brand_loc = page.locator(BRAND).filter(visible=True)
-            brand = brand_loc.first.inner_text().strip() if brand_loc.count() else ""
+            # Wait briefly for eg:* metadata injection (populated asynchronously on CSR)
+            try:
+                page.locator('meta[property="eg:brandName"]').first.wait_for(state="attached", timeout=5_000)
+            except TimeoutError:
+                pass
+
+            # Brand from official meta tag (zero CSS class dependency)
+            brand = _get_meta(page, "eg:brandName")
             if not brand and name:
-                brand = name.split()[0]
+                cleaned = re.sub(r"^(?:\[[^\]]*\]\s*)+", "", name).strip()
+                brand = cleaned.split()[0] if cleaned else name.split()[0]
 
-            original = page.locator(ORIGINAL_PRICE).filter(visible=True)
-            original_text = original.first.inner_text().strip() if original.count() else None
-            displayed = page.locator(DISPLAY_PRICE).filter(visible=True)
-            price_text = displayed.first.inner_text().strip() if displayed.count() else original_text
+            # Prices from official QA attributes first, falling back to eg:* meta tags
+            original = page.locator(QA_ORIGINAL_PRICE).filter(visible=True)
+            original_text = original.first.inner_text().strip() if original.count() else ""
+            displayed = page.locator(QA_DISPLAY_PRICE).filter(visible=True)
+            price_text = displayed.first.inner_text().strip() if displayed.count() else ""
 
-            sale_price = _parse_won(price_text)
-            normal_price = _parse_won(original_text) or sale_price
+            sale_price = _parse_won(price_text) or _parse_won(_get_meta(page, "eg:salePrice"))
+            normal_price = _parse_won(original_text) or _parse_won(_get_meta(page, "eg:originalPrice")) or sale_price
+            if not sale_price:
+                sale_price = normal_price
             if not sale_price:
                 raise RuntimeError("올리브영 상품 상세 화면에서 표시 가격을 찾지 못했습니다.")
 
@@ -79,10 +97,13 @@ class OliveYoungAdapter(SiteAdapter):
                 else 0
             )
 
-            images = page.locator(
-                f'img[src*="/cf-goods/uploads/images/thumbnails/"][src*="/{goods_no}"]'
-            ).evaluate_all("images => [...new Set(images.map(image => image.src))]")
-            thumb = images[0] if images else ""
+            # Thumbnail from og:image meta first, falling back to thumbnail img src pattern
+            thumb = _get_meta(page, "og:image")
+            if not thumb:
+                images = page.locator(
+                    f'img[src*="/cf-goods/uploads/images/thumbnails/"][src*="/{goods_no}"]'
+                ).evaluate_all("images => [...new Set(images.map(image => image.src))]")
+                thumb = images[0] if images else ""
 
             # Poll up to 8s for Olive Young's real-time stock API to swap initial '장바구니/바로구매' into '일시품절/품절'
             # (Raspberry Pi ARM64 takes longer than desktop PC to finish stock API hydration)
