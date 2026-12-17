@@ -104,12 +104,13 @@ class ZigzagAdapter(SiteAdapter):
             final_coupon_price = coupon_price if (coupon_price and coupon_price < sale_price) else sale_price
             coupon_dc_price = max(0, sale_price - final_coupon_price)
 
-            # Extract real store/brand name from shop-info-row slot
+            # Extract real store/brand name from shop-info-row slot (strip trailing "10% 적립" badge text)
             shop_loc = page.locator(SHOP_INFO)
             brand = ""
             if shop_loc.count():
                 raw_shop = (shop_loc.first.text_content() or "").strip()
-                brand = raw_shop.splitlines()[0].strip() if raw_shop else ""
+                first_line = raw_shop.splitlines()[0].strip() if raw_shop else ""
+                brand = re.sub(r"\s*\d+%\s*적립.*$", "", first_line).strip()
 
             if not brand:
                 brand_obj = product.get("brand")
