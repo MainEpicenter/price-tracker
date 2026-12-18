@@ -93,11 +93,15 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
   }
   const afterPoints = Math.max(0, afterGrade - usedPoints);
 
-  // 4. Pre-point discount (Musinsa: applied after points usage, floored to 10원)
-  const prePointEligible = product.site === "musinsa" && isPrePoint && grade.saveRate > 0;
+  // 4. Pre-point discount (Musinsa: applied after points usage, floored to 10원 + product base savePoint)
+  const baseSavePoint =
+    overrideSnapshot && typeof overrideSnapshot.baseSavePoint === "number"
+      ? overrideSnapshot.baseSavePoint
+      : Number(p.baseSavePoint || 0);
+  const prePointEligible = product.site === "musinsa" && isPrePoint && (grade.saveRate > 0 || baseSavePoint > 0);
   const prePointDiscount =
     settings.usePrePoint && prePointEligible
-      ? floor10(afterPoints * grade.saveRate)
+      ? floor10(afterPoints * grade.saveRate) + baseSavePoint
       : 0;
 
   const amountBeforePayPromo = Math.max(0, afterPoints - prePointDiscount);
@@ -142,9 +146,9 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
   const estimatedEarnPoints =
     product.site === "musinsa" &&
     !p.isLimitedPoint &&
-    grade.saveRate > 0 &&
+    (grade.saveRate > 0 || baseSavePoint > 0) &&
     !(settings.usePrePoint && prePointEligible)
-      ? floor10(afterPoints * grade.saveRate)
+      ? floor10(afterPoints * grade.saveRate) + baseSavePoint
       : 0;
 
   return {

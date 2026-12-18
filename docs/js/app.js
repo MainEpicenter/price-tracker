@@ -890,22 +890,26 @@ function closeDetailSheet() {
   }
 }
 
-function getHistoryPointLabel(history, idx) {
-  const h = history[idx];
-  const sameDayCount = history.filter((item) => item.date === h.date).length;
-  const base = formatShortDate(h.date);
-  if (sameDayCount > 1) {
-    return `${base} ${h.slot || h.time || `#${idx + 1}`}`;
-  }
-  return base;
+function getDailyLowestHistory(product, calcSettings) {
+  const history = product.history || [];
+  const byDate = new Map();
+  history.forEach((h) => {
+    const dateKey = h.date;
+    if (!dateKey) return;
+    const eff = calculateEffectivePrice(product, calcSettings, h).finalPrice;
+    const existing = byDate.get(dateKey);
+    if (!existing || eff <= existing.finalPrice) {
+      byDate.set(dateKey, { snapshot: h, finalPrice: eff });
+    }
+  });
+  return Array.from(byDate.values());
 }
 
-function getSelectedSnapshot(product) {
-  const history = product.history || [];
+function getSelectedSnapshot(product, dailyHistory) {
   const selectedIdx = state.selectedHistoryDateByProduct[product.id];
   if (selectedIdx === null || selectedIdx === undefined) return null;
-  if (selectedIdx >= history.length - 1 || selectedIdx < 0) return null;
-  return history[selectedIdx] || null;
+  if (selectedIdx < 0 || selectedIdx >= dailyHistory.length) return null;
+  return dailyHistory[selectedIdx]?.snapshot || null;
 }
 
 function renderDetailSheet() {
@@ -922,23 +926,24 @@ function renderDetailSheet() {
   document.getElementById("detail-ext-link").href = product.url;
 
   const calcSettings = getCalcSettings();
-  const history = product.history || [];
-  const activeSnapshot = getSelectedSnapshot(product);
-  const calc = calculateEffectivePrice(product, calcSettings, activeSnapshot);
+  const dailyHistory = getDailyLowestHistory(product, calcSettings);
+  const currCalc = calculateEffectivePrice(product, calcSettings, null);
+  const currEff = currCalc.finalPrice;
+  const activeSnapshot = getSelectedSnapshot(product, dailyHistory);
+  const calc = activeSnapshot ? calculateEffectivePrice(product, calcSettings, activeSnapshot) : currCalc;
   const grade = calcSettings.grade;
   const isMusinsa = product.site === "musinsa";
-  const latestIdx = Math.max(0, history.length - 1);
-  const activeIdx =
-    state.selectedHistoryDateByProduct[product.id] !== undefined &&
-    state.selectedHistoryDateByProduct[product.id] !== null
-      ? state.selectedHistoryDateByProduct[product.id]
-      : latestIdx;
+  const selectedIdx = state.selectedHistoryDateByProduct[product.id];
+  const hasExplicitSelection =
+    selectedIdx !== undefined && selectedIdx !== null && selectedIdx >= 0 && selectedIdx < dailyHistory.length;
+  const latestIdx = Math.max(0, dailyHistory.length - 1);
+  const activeIdx = hasExplicitSelection ? selectedIdx : latestIdx;
   const activeTab = state.activeCardTabByProduct[product.id] || "chart";
 
-  const effectiveSeries = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
-  const minEff = effectiveSeries.length ? Math.min(...effectiveSeries) : calc.finalPrice;
-  const maxEff = effectiveSeries.length ? Math.max(...effectiveSeries) : calc.finalPrice;
-  const currEff = effectiveSeries.length ? effectiveSeries[effectiveSeries.length - 1] : calc.finalPrice;
+  const effectiveSeries = dailyHistory.map((item) => item.finalPrice);
+  const allPrices = effectiveSeries.length ? [...effectiveSeries, currEff] : [currEff];
+  const minEff = Math.min(...allPrices);
+  const maxEff = Math.max(...allPrices);
 
   const chips = [];
   const ptsChipLabel = product.site === "musinsa" ? "적립금" : product.site === "zigzag" ? "마일리지" : "포인트";
@@ -986,14 +991,21 @@ function renderDetailSheet() {
           })
           .join("");
 
-  const dateChipsHTML = history
-    .map((h, idx) => {
-      const isLatest = idx === history.length - 1;
-      const isSelected = idx === activeIdx;
-      const label = `${getHistoryPointLabel(history, idx)}${isLatest ? " 현재" : ""}`;
-      return `<button class="date-chip ${isSelected ? "active" : ""}" data-detail-idx="${isLatest ? "LATEST" : idx}" type="button">${label}</button>`;
-    })
-    .join("");
+  const latestDailyItem = dailyHistory[dailyHistory.length - 1];
+  const latestDiffersFromCurrent = Boolean(latestDailyItem && latestDailyItem.finalPrice !== currEff);
+  const dateChipsHTML =
+    dailyHistory
+      .map((item, idx) => {
+        const isLatest = idx === dailyHistory.length - 1;
+        const isSelected = hasExplicitSelection ? idx === activeIdx : isLatest && !latestDiffersFromCurrent;
+        const label = `${formatShortDate(item.snapshot.date)}${isLatest && !latestDiffersFromCurrent ? " 현재" : ""}`;
+        const dataIdx = isLatest && !latestDiffersFromCurrent ? "LATEST" : idx;
+        return `<button class="date-chip ${isSelected ? "active" : ""}" data-detail-idx="${dataIdx}" type="button">${label}</button>`;
+      })
+      .join("") +
+    (latestDiffersFromCurrent
+      ? `<button class="date-chip ${!hasExplicitSelection ? "active" : ""}" data-detail-idx="LATEST" type="button">현재</button>`
+      : "");
 
   const soldOutBannerHTML = product.isSoldOut
     ? `<div class="soldout-banner">🚫 현재 <strong>${escapeHTML(product.soldOutLabel || "품절")}</strong> 상태인 상품입니다.</div>`
@@ -1135,18 +1147,17 @@ function renderDetailSheet() {
   });
 
   if (activeTab === "chart") {
-    renderDetailChart(product, calcSettings, activeIdx);
+    renderDetailChart(product, dailyHistory, hasExplicitSelection ? activeIdx : latestIdx, latestDiffersFromCurrent);
   }
 }
 
-function renderDetailChart(product, calcSettings, activeIdx) {
-  const history = product.history || [];
-  const labels = history.map((_, idx) => getHistoryPointLabel(history, idx));
-  const saleSeries = history.map((h) => h.salePrice);
-  const effectiveSeries = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
+function renderDetailChart(product, dailyHistory, activeIdx, latestDiffersFromCurrent) {
+  const labels = dailyHistory.map((item) => formatShortDate(item.snapshot.date));
+  const saleSeries = dailyHistory.map((item) => item.snapshot.salePrice);
+  const effectiveSeries = dailyHistory.map((item) => item.finalPrice);
 
-  const pointRadii = history.map((_, idx) => (idx === activeIdx ? 7 : 4));
-  const pointColors = history.map((_, idx) => (idx === activeIdx ? "#3182f6" : "#f04452"));
+  const pointRadii = dailyHistory.map((_, idx) => (idx === activeIdx ? 7 : 4));
+  const pointColors = dailyHistory.map((_, idx) => (idx === activeIdx ? "#3182f6" : "#f04452"));
 
   const ctx = document.getElementById("detail-chart-canvas");
   if (!ctx) return;
@@ -1190,9 +1201,9 @@ function renderDetailChart(product, calcSettings, activeIdx) {
       onClick: (_evt, elements) => {
         if (!elements || !elements.length) return;
         const idx = elements[0].index;
-        if (idx < 0 || idx >= history.length) return;
-        const isLatest = idx === history.length - 1;
-        state.selectedHistoryDateByProduct[product.id] = isLatest ? null : idx;
+        if (idx < 0 || idx >= dailyHistory.length) return;
+        const isLatest = idx === dailyHistory.length - 1;
+        state.selectedHistoryDateByProduct[product.id] = isLatest && !latestDiffersFromCurrent ? null : idx;
         renderDetailSheet();
       },
       plugins: {
@@ -1206,7 +1217,7 @@ function renderDetailChart(product, calcSettings, activeIdx) {
             label: (ctx) => `${ctx.dataset.label}: ${formatKRW(ctx.parsed.y)}`,
             afterBody: (items) => {
               const idx = items[0]?.dataIndex;
-              const h = history[idx];
+              const h = dailyHistory[idx]?.snapshot;
               return h?.note ? `\n${h.note}` : "";
             },
           },

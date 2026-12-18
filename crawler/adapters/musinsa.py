@@ -295,6 +295,7 @@ class MusinsaAdapter(SiteAdapter):
                 "isLimitedCoupon": bool(detail_data.get("isLimitedCoupon", False)),
                 "isRestictedUsePoint": bool(detail_data.get("isRestictedUsePoint", False)),
                 "isPrePoint": bool(detail_data.get("isPrePoint", False)),
+                "baseSavePoint": int(gp.get("savePoint") or 0),
                 "maxUsePointRate": float(detail_data.get("maxUsePointRate") or 0.0),
             },
             "paymentPromotions": promotions,
