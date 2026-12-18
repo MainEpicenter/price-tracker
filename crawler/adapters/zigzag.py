@@ -3,8 +3,8 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
-from urllib.parse import urlsplit
+from typing import Any, Dict, List, Optional
+from urllib.parse import parse_qs, urlsplit
 
 from .base import SiteAdapter
 from .product_browser import open_product_page
@@ -26,6 +26,68 @@ def _parse_won(value: Any) -> int:
         return int(match[1].replace(",", ""))
     digits = re.sub(r"[^0-9]", "", str(value))
     return int(digits) if digits else 0
+
+
+def _extract_coupon_box_url(next_data: Dict[str, Any]) -> str:
+    apollo = next_data.get("props", {}).get("pageProps", {}).get("apolloState") or {}
+    price_group = apollo.get("PdpPriceGroup:price_group") or {}
+    landing_url = (((price_group.get("coupon") or {}).get("coupon_button") or {}).get("landing_url") or "").strip()
+    if not landing_url:
+        return ""
+    if landing_url.startswith("http://") or landing_url.startswith("https://"):
+        return landing_url
+    query = parse_qs(urlsplit(landing_url).query)
+    box_url = (query.get("url") or [""])[0].strip()
+    return box_url if box_url.startswith("https://zigzag.kr/") else ""
+
+
+def _eval_zigzag_coupon(item: Dict[str, Any], base_price: int) -> int:
+    if base_price <= 0:
+        return 0
+    min_req = int(item.get("min_required_amount") or 0)
+    if base_price < min_req:
+        return 0
+    amt = item.get("discount_amount")
+    bp = item.get("discount_rate_bp")
+    dc = 0
+    if amt is not None:
+        dc = int(amt or 0)
+    elif bp is not None:
+        raw_dc = int(base_price * int(bp or 0) // 10000)
+        dc = (raw_dc // 10) * 10
+        max_dc = item.get("max_discount_amount")
+        if max_dc is not None and int(max_dc or 0) > 0:
+            dc = min(dc, int(max_dc))
+    return max(0, min(dc, base_price))
+
+
+def _calc_coupon_box_discount(box_next_data: Dict[str, Any], sale_price: int) -> int:
+    """Compute best usable (ISSUABLE or ISSUED) item + order coupon discount from Zigzag coupon box __NEXT_DATA__."""
+    if sale_price <= 0:
+        return 0
+    queries = (
+        box_next_data.get("props", {})
+        .get("pageProps", {})
+        .get("dehydratedState", {})
+        .get("queries", [])
+    )
+    items: List[Dict[str, Any]] = []
+    for qr in queries:
+        policy_list = ((qr.get("state") or {}).get("data") or {}).get("downloadable_coupon_policy_list") or {}
+        if isinstance(policy_list.get("item_list"), list):
+            items.extend(policy_list["item_list"])
+
+    usable = [it for it in items if it.get("download_status") in {"ISSUABLE", "ISSUED"}]
+    if not usable:
+        return 0
+
+    item_coupons = [it for it in usable if it.get("coupon_target_type") != "ORDER"]
+    order_coupons = [it for it in usable if it.get("coupon_target_type") == "ORDER"]
+
+    best_item_dc = max((_eval_zigzag_coupon(it, sale_price) for it in item_coupons), default=0)
+    after_item = max(0, sale_price - best_item_dc)
+    best_order_dc = max((_eval_zigzag_coupon(it, after_item) for it in order_coupons), default=0)
+    return min(sale_price, best_item_dc + best_order_dc)
 
 
 def _extract_prices_from_next_data(next_data: Dict[str, Any], is_guest_view: bool) -> Dict[str, int]:
@@ -107,6 +169,7 @@ class ZigzagAdapter(SiteAdapter):
             original_price = 0
             sale_price = 0
             coupon_price = 0
+            coupon_box_url = ""
             next_data_loc = page.locator("script#__NEXT_DATA__")
             if next_data_loc.count():
                 try:
@@ -115,6 +178,7 @@ class ZigzagAdapter(SiteAdapter):
                     original_price = extracted["normal_price"]
                     sale_price = extracted["sale_price"]
                     coupon_price = extracted["coupon_price"]
+                    coupon_box_url = _extract_coupon_box_url(nd)
                 except Exception:
                     pass
 
@@ -174,6 +238,22 @@ class ZigzagAdapter(SiteAdapter):
                         else:
                             max_mileage_rate = 0.03
                             is_mileage_restricted = False
+                except Exception:
+                    pass
+
+            # 5. Read-only lookup of Zigzag coupon box (__NEXT_DATA__) for usable (ISSUABLE/ISSUED) coupons
+            if not is_guest_view and has_state_file and coupon_box_url and sale_price > 0:
+                try:
+                    box_resp = page.goto(coupon_box_url, wait_until="domcontentloaded")
+                    if box_resp and box_resp.ok:
+                        page.locator("script#__NEXT_DATA__").wait_for(state="attached", timeout=15_000)
+                        box_nd = json.loads(page.locator("script#__NEXT_DATA__").first.inner_text())
+                        box_dc = _calc_coupon_box_discount(box_nd, sale_price)
+                        if box_dc > 0:
+                            box_coupon_price = max(0, sale_price - box_dc)
+                            if box_coupon_price < final_coupon_price:
+                                final_coupon_price = box_coupon_price
+                                coupon_dc_price = max(0, sale_price - final_coupon_price)
                 except Exception:
                     pass
 
