@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T01:20:48+09:00",
+  "generatedAt": "2026-12-18T10:23:42+09:00",
   "siteAlerts": {},
   "sites": [
     {
@@ -37,7 +37,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:16:37+09:00",
+      "updatedAt": "2026-12-18T10:19:58+09:00",
       "pricing": {
         "normalPrice": 159000,
         "salePrice": 159000,
@@ -49,6 +49,7 @@
         "isLimitedCoupon": true,
         "isRestictedUsePoint": false,
         "isPrePoint": false,
+        "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
@@ -215,7 +216,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:17:02+09:00",
+      "updatedAt": "2026-12-18T10:20:21+09:00",
       "pricing": {
         "normalPrice": 25000,
         "salePrice": 17900,
@@ -227,6 +228,7 @@
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": true,
+        "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
@@ -393,7 +395,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:17:37+09:00",
+      "updatedAt": "2026-12-18T10:20:46+09:00",
       "pricing": {
         "normalPrice": 308000,
         "salePrice": 246400,
@@ -405,6 +407,7 @@
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": false,
+        "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
@@ -584,7 +587,7 @@
       "category": "BEAUTY",
       "isSoldOut": true,
       "soldOutLabel": "일시품절",
-      "updatedAt": "2026-12-18T01:17:53+09:00",
+      "updatedAt": "2026-12-18T10:21:01+09:00",
       "pricing": {
         "normalPrice": 19800,
         "salePrice": 14900,
@@ -659,7 +662,7 @@
       "category": "BEAUTY",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-18T01:18:17+09:00",
+      "updatedAt": "2026-12-18T10:21:24+09:00",
       "pricing": {
         "normalPrice": 22000,
         "salePrice": 22000,
@@ -735,7 +738,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "ok",
-      "updatedAt": "2026-12-18T01:18:43+09:00",
+      "updatedAt": "2026-12-18T10:21:42+09:00",
       "pricing": {
         "normalPrice": 20000,
         "salePrice": 17580,
@@ -811,7 +814,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "ok",
-      "updatedAt": "2026-12-18T01:19:07+09:00",
+      "updatedAt": "2026-12-18T10:22:03+09:00",
       "pricing": {
         "normalPrice": 99900,
         "salePrice": 69900,
@@ -887,7 +890,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:19:34+09:00",
+      "updatedAt": "2026-12-18T10:22:26+09:00",
       "pricing": {
         "normalPrice": 289000,
         "salePrice": 173400,
@@ -899,6 +902,7 @@
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": false,
+        "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
@@ -1079,18 +1083,19 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:20:01+09:00",
+      "updatedAt": "2026-12-18T10:22:50+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
         "discountRate": 10,
         "couponDiscount": true,
-        "couponDcPrice": 2970,
-        "couponPrice": 46530,
+        "couponDcPrice": 8410,
+        "couponPrice": 41090,
         "isLimitedDc": true,
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": false,
+        "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
@@ -1243,6 +1248,23 @@
           "maxUsePointRate": 0.07,
           "note": "오전 가격 변동 (43,280원 → 46,530원)",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-18",
+          "time": "10:22",
+          "slot": "오전",
+          "salePrice": 49500,
+          "couponPrice": 41090,
+          "couponDcPrice": 8410,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "note": "오전 가격 변동 (46,530원 → 41,090원)",
+          "isDemo": false
         }
       ]
     },
@@ -1259,18 +1281,19 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:20:20+09:00",
+      "updatedAt": "2026-12-18T10:23:16+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
         "discountRate": 10,
         "couponDiscount": true,
-        "couponDcPrice": 4950,
-        "couponPrice": 44550,
+        "couponDcPrice": 8410,
+        "couponPrice": 41090,
         "isLimitedDc": true,
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": false,
+        "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
@@ -1423,6 +1446,23 @@
           "maxUsePointRate": 0.07,
           "note": "오전 가격 변동 (41,440원 → 44,550원)",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-18",
+          "time": "10:23",
+          "slot": "오전",
+          "salePrice": 49500,
+          "couponPrice": 41090,
+          "couponDcPrice": 8410,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "note": "오전 가격 변동 (44,550원 → 41,090원)",
+          "isDemo": false
         }
       ]
     },
@@ -1439,7 +1479,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T01:20:48+09:00",
+      "updatedAt": "2026-12-18T10:23:42+09:00",
       "pricing": {
         "normalPrice": 24900,
         "salePrice": 24900,
@@ -1451,6 +1491,7 @@
         "isLimitedCoupon": false,
         "isRestictedUsePoint": false,
         "isPrePoint": true,
+        "baseSavePoint": 20,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
