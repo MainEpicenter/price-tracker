@@ -213,8 +213,8 @@ function computeProductMetrics(product, calcSettings) {
   const calc = calculateEffectivePrice(product, calcSettings);
   const history = (product.history || []).filter((h) => !h.isDemo);
   const series = history.map((h) => calculateEffectivePrice(product, calcSettings, h).finalPrice);
-  const minEff = series.length ? Math.min(...series) : calc.finalPrice;
-  const maxEff = series.length ? Math.max(...series) : calc.finalPrice;
+  const minEff = series.length ? Math.min(calc.finalPrice, ...series) : calc.finalPrice;
+  const maxEff = series.length ? Math.max(calc.finalPrice, ...series) : calc.finalPrice;
   const ratioToMin = minEff > 0 ? (calc.finalPrice - minEff) / minEff : 0;
 
   // Check if at least 14 days (2 weeks) of real history span exists
@@ -701,7 +701,7 @@ function renderProducts() {
 }
 
 function buildCompactCardHTML(product, metrics) {
-  const { calc, signal, priceDiff } = metrics;
+  const { calc, minEff, signal, priceDiff } = metrics;
   const isMusinsa = product.site === "musinsa";
   const hints = [];
   const ptsShortLabel = product.site === "musinsa" ? "적립금" : product.site === "zigzag" ? "마일리지" : "포인트";
@@ -728,6 +728,12 @@ function buildCompactCardHTML(product, metrics) {
     diffHTML = `<span class="price-diff price-diff-up">▲ +${formatKRW(priceDiff)}</span>`;
   }
 
+  const lowGap = Math.max(0, calc.finalPrice - minEff);
+  const lowCompareHTML =
+    lowGap === 0
+      ? `<span class="cc-low-tag is-lowest">역대 최저</span>`
+      : `<span class="cc-low-tag">최저 ${formatKRW(minEff)} <span class="cc-low-gap">(+${formatKRW(lowGap)})</span></span>`;
+
   return `
     <article class="compact-card ${product.isSoldOut ? "sold-out" : ""}" data-open-detail="${escapeHTML(product.id)}">
       <div class="cc-thumb">
@@ -742,9 +748,8 @@ function buildCompactCardHTML(product, metrics) {
         </div>
         <div class="cc-name">${safeName}</div>
         <div class="cc-price-row">
-          ${calc.totalDiscountRate > 0 ? `<span class="cc-pct">${calc.totalDiscountRate}%</span>` : ""}
           <span class="cc-price">${formatKRW(calc.finalPrice)}</span>
-          ${calc.normalPrice > calc.finalPrice ? `<span class="cc-strike">${formatKRW(calc.normalPrice)}</span>` : ""}
+          ${lowCompareHTML}
           ${diffHTML}
         </div>
         ${hints.length ? `<div class="cc-meta">${escapeHTML(hints.join(" · "))}</div>` : ""}
