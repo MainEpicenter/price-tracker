@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -61,8 +62,8 @@ def _eval_zigzag_coupon(item: Dict[str, Any], base_price: int) -> int:
     return max(0, min(dc, base_price))
 
 
-def _calc_coupon_box_discount(box_next_data: Dict[str, Any], sale_price: int) -> int:
-    """Compute best usable (ISSUABLE or ISSUED) item + order coupon discount from Zigzag coupon box __NEXT_DATA__."""
+def _calc_coupon_box_discount(box_next_data: Dict[str, Any], sale_price: int, now_ms: Optional[int] = None) -> int:
+    """Compute best usable (ISSUABLE or ISSUED) item + order coupon combination from Zigzag coupon box __NEXT_DATA__."""
     if sale_price <= 0:
         return 0
     queries = (
@@ -77,17 +78,33 @@ def _calc_coupon_box_discount(box_next_data: Dict[str, Any], sale_price: int) ->
         if isinstance(policy_list.get("item_list"), list):
             items.extend(policy_list["item_list"])
 
-    usable = [it for it in items if it.get("download_status") in {"ISSUABLE", "ISSUED"}]
+    curr_ms = int(time.time() * 1000) if now_ms is None else now_ms
+    usable: List[Dict[str, Any]] = []
+    for it in items:
+        status = it.get("download_status")
+        if status not in {"ISSUABLE", "ISSUED"}:
+            continue
+        issue_end = it.get("date_issue_end")
+        if status == "ISSUABLE" and issue_end is not None and int(issue_end or 0) < curr_ms:
+            continue
+        usable.append(it)
+
     if not usable:
         return 0
 
     item_coupons = [it for it in usable if it.get("coupon_target_type") != "ORDER"]
     order_coupons = [it for it in usable if it.get("coupon_target_type") == "ORDER"]
 
-    best_item_dc = max((_eval_zigzag_coupon(it, sale_price) for it in item_coupons), default=0)
-    after_item = max(0, sale_price - best_item_dc)
-    best_order_dc = max((_eval_zigzag_coupon(it, after_item) for it in order_coupons), default=0)
-    return min(sale_price, best_item_dc + best_order_dc)
+    item_discounts = [0] + [_eval_zigzag_coupon(it, sale_price) for it in item_coupons]
+    best_total_dc = 0
+    for item_dc in set(item_discounts):
+        after_item = max(0, sale_price - item_dc)
+        best_order_dc = max((_eval_zigzag_coupon(it, after_item) for it in order_coupons), default=0)
+        total_dc = min(sale_price, item_dc + best_order_dc)
+        if total_dc > best_total_dc:
+            best_total_dc = total_dc
+
+    return best_total_dc
 
 
 def _extract_prices_from_next_data(next_data: Dict[str, Any], is_guest_view: bool) -> Dict[str, int]:
@@ -245,7 +262,9 @@ class ZigzagAdapter(SiteAdapter):
             if not is_guest_view and has_state_file and coupon_box_url and sale_price > 0:
                 try:
                     box_resp = page.goto(coupon_box_url, wait_until="domcontentloaded")
-                    if box_resp and box_resp.ok:
+                    if "/login" in page.url.lower():
+                        auth_status = "expired"
+                    elif box_resp and box_resp.ok:
                         page.locator("script#__NEXT_DATA__").wait_for(state="attached", timeout=15_000)
                         box_nd = json.loads(page.locator("script#__NEXT_DATA__").first.inner_text())
                         box_dc = _calc_coupon_box_discount(box_nd, sale_price)

@@ -222,11 +222,17 @@ def main():
         print(f"Running per-site parallel crawl with {max_workers} workers across {len(ordered_groups)} sites...", flush=True)
         with ProcessPoolExecutor(max_workers=max_workers) as pool:
             futures = {
-                pool.submit(_fetch_site_group, site, group_items, cached_map): site
+                pool.submit(_fetch_site_group, site, group_items, cached_map): (site, group_items)
                 for site, group_items in ordered_groups
             }
             for fut in as_completed(futures):
-                fetched_results.extend(fut.result())
+                site, group_items = futures[fut]
+                try:
+                    fetched_results.extend(fut.result())
+                except Exception as exc:
+                    print(f"  ! Worker crashed for site '{site}' ({exc}); preserving previous snapshots", flush=True)
+                    for orig_idx, item in group_items:
+                        fetched_results.append((orig_idx, item, None, f"worker crash: {exc}"))
 
     fetched_results.sort(key=lambda row: row[0])
 
