@@ -257,10 +257,10 @@ def main():
         "generatedAt": now_iso,
         "siteAlerts": site_alerts,
         "sites": [
-            {"id": "musinsa", "name": "무신사", "title": "무신사 최저가 추적"},
-            {"id": "oliveyoung", "name": "올리브영", "title": "올리브영 최저가 추적"},
-            {"id": "zigzag", "name": "지그재그", "title": "지그재그 최저가 추적"},
-            {"id": "all", "name": "전체", "title": "멀티 쇼핑몰 최저가 추적"},
+            {"id": "musinsa", "name": "무신사", "title": "무신사 가격 추적"},
+            {"id": "oliveyoung", "name": "올리브영", "title": "올리브영 가격 추적"},
+            {"id": "zigzag", "name": "지그재그", "title": "지그재그 가격 추적"},
+            {"id": "all", "name": "전체", "title": "멀티 쇼핑몰 가격 추적"},
         ],
         "products": updated_products,
     }

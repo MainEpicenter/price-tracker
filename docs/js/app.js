@@ -161,10 +161,10 @@ async function init() {
   state.siteAlerts = productsData.siteAlerts || {};
   state.generatedAt = productsData.generatedAt || "";
   state.sites = productsData.sites || [
-    { id: "musinsa", name: "무신사", title: "무신사 최저가 추적" },
-    { id: "oliveyoung", name: "올리브영", title: "올리브영 최저가 추적" },
-    { id: "zigzag", name: "지그재그", title: "지그재그 최저가 추적" },
-    { id: "all", name: "전체", title: "멀티 쇼핑몰 최저가 추적" },
+    { id: "musinsa", name: "무신사", title: "무신사 가격 추적" },
+    { id: "oliveyoung", name: "올리브영", title: "올리브영 가격 추적" },
+    { id: "zigzag", name: "지그재그", title: "지그재그 가격 추적" },
+    { id: "all", name: "전체", title: "멀티 쇼핑몰 가격 추적" },
   ];
   state.grades = gradesData.grades || [];
 
@@ -330,7 +330,7 @@ function getFilteredProducts() {
 
 function syncControlsUI() {
   const currentSiteObj = state.sites.find((s) => s.id === state.activeSite);
-  const title = currentSiteObj?.title || "무신사 최저가 추적";
+  const title = currentSiteObj?.title || "무신사 가격 추적";
   document.getElementById("brand-title").textContent = title;
   document.title = title;
 
