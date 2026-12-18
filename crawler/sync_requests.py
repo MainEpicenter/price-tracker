@@ -35,11 +35,27 @@ def load_env_file() -> Dict[str, str]:
 
 
 def call_apps_script(base_url: str, params: Dict[str, str]) -> dict:
-    qs = urllib.parse.urlencode(params)
-    url = f"{base_url}?{qs}"
-    req = urllib.request.Request(url, headers={"User-Agent": "price-tracker-sync/1.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    # Prefer POST JSON body so APPS_SCRIPT_SECRET is never exposed in URL query logs
+    body = json.dumps(params).encode("utf-8")
+    post_req = urllib.request.Request(
+        base_url,
+        data=body,
+        headers={
+            "User-Agent": "price-tracker-sync/1.0",
+            "Content-Type": "text/plain;charset=utf-8",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(post_req, timeout=20) as resp:
+        result = json.loads(resp.read().decode("utf-8"))
+
+    # Graceful fallback to legacy GET if Apps Script web app has not been redeployed yet
+    if not result.get("ok") and "지원하는 상품 URL이 아닙니다" in str(result.get("error") or ""):
+        qs = urllib.parse.urlencode(params)
+        get_req = urllib.request.Request(f"{base_url}?{qs}", headers={"User-Agent": "price-tracker-sync/1.0"})
+        with urllib.request.urlopen(get_req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    return result
 
 
 def main():

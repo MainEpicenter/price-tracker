@@ -11,7 +11,11 @@ GitHub Pages(`docs/`) 정적 웹앱 + 라즈베리파이/로컬 크롤러(`crawl
 ## 로컬 / 라즈베리파이 가격 업데이트 방법
 
 ```bash
-# 가상환경 활성화 후 실행 (Playwright 설치 필요)
+# 의존성 설치 (최초 1회)
+pip install -r requirements.txt
+playwright install chromium
+
+# 가상환경 활성화 후 실행
 python crawler/update.py
 
 # 변경된 docs/data/products.json 커밋 & 푸시 -> GitHub Pages 자동 반영

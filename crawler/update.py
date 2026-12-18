@@ -45,6 +45,53 @@ def _promos_signature(promos: List[Dict[str, Any]]) -> str:
     return json.dumps(_compact_promos(promos), ensure_ascii=False, sort_keys=True)
 
 
+def _prune_and_compact_history(
+    history: List[Dict[str, Any]],
+    today_str: str,
+    full_days: int = 30,
+    max_days: int = 365,
+) -> List[Dict[str, Any]]:
+    """Keep full intraday history for recent `full_days`, compact older entries to 1 lowest entry/day, and drop > `max_days`."""
+    if not history:
+        return history
+    try:
+        today_dt = datetime.strptime(today_str, "%Y-%m-%d")
+    except ValueError:
+        return history
+
+    cutoff_drop = today_dt - timedelta(days=max_days)
+    cutoff_compact = today_dt - timedelta(days=full_days)
+
+    older_by_date: Dict[str, Dict[str, Any]] = {}
+    recent: List[Dict[str, Any]] = []
+
+    for entry in history:
+        d_str = str(entry.get("date") or "")
+        try:
+            d_dt = datetime.strptime(d_str, "%Y-%m-%d")
+        except ValueError:
+            recent.append(entry)
+            continue
+
+        if d_dt < cutoff_drop:
+            continue
+        if d_dt >= cutoff_compact:
+            recent.append(entry)
+            continue
+
+        prev_best = older_by_date.get(d_str)
+        curr_key = (int(entry.get("couponPrice") or 0), int(entry.get("salePrice") or 0))
+        if prev_best is None:
+            older_by_date[d_str] = entry
+        else:
+            prev_key = (int(prev_best.get("couponPrice") or 0), int(prev_best.get("salePrice") or 0))
+            if curr_key <= prev_key:
+                older_by_date[d_str] = entry
+
+    compacted_older = [older_by_date[d] for d in sorted(older_by_date.keys())]
+    return compacted_older + recent
+
+
 def build_demo_history(snapshot: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Create sample historical snapshots before today so chart UI & date inspector can be previewed."""
     today = datetime.strptime(snapshot["snapshotDate"], "%Y-%m-%d")
@@ -230,6 +277,7 @@ def main():
                     "isDemo": False,
                 }]
 
+            history = _prune_and_compact_history(history, snapshot["snapshotDate"])
             snapshot["history"] = history
             updated_products.append(snapshot)
             print(

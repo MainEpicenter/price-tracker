@@ -164,12 +164,18 @@ function isAlreadyTrackedInRepo_(site, productId) {
 }
 
 /**
- * 프론트엔드(+ 추가 모달)에서 비로그인 유저가 호출하는 POST 엔드포인트
+ * 프론트엔드(+ 추가 모달) 및 라즈베리파이 동기화(action: list/mark)용 POST 엔드포인트
  */
 function doPost(e) {
   try {
     const bodyText = (e && e.postData && e.postData.contents) || "{}";
     const payload = JSON.parse(bodyText);
+
+    // 라즈베리파이(crawler/sync_requests.py) 보안 POST 동기화 처리 (시크릿 키를 URL에 노출하지 않음)
+    if (payload && (payload.action === "list" || payload.action === "mark")) {
+      return handleSyncAction_(payload);
+    }
+
     const resolvedUrl = resolveShortUrl_(payload.url);
     const parsed = parseProductUrl_(resolvedUrl);
 
@@ -248,13 +254,10 @@ function doPost(e) {
 }
 
 /**
- * 라즈베리파이(crawler/sync_requests.py) 전용 GET 엔드포인트 (비밀키 검증)
- * - ?action=list&key=SYNC_SECRET
- * - ?action=mark&key=SYNC_SECRET&row=2&status=done&note=added
+ * 라즈베리파이(crawler/sync_requests.py) 동기화 공통 핸들러 (POST 권장, GET 하위호환)
  */
-function doGet(e) {
-  const params = (e && e.parameter) || {};
-  if (!params.key || params.key !== SYNC_SECRET) {
+function handleSyncAction_(params) {
+  if (!params || !params.key || params.key !== SYNC_SECRET) {
     return jsonResponse_({ ok: false, error: "Unauthorized" });
   }
 
@@ -294,6 +297,14 @@ function doGet(e) {
   }
 
   return jsonResponse_({ ok: false, error: "Unknown action" });
+}
+
+/**
+ * 하위 호환용 GET 엔드포인트 (새 배포 이후에는 POST 본문 전송 권장)
+ */
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  return handleSyncAction_(params);
 }
 
 /**
