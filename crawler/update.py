@@ -49,9 +49,8 @@ def _prune_and_compact_history(
     history: List[Dict[str, Any]],
     today_str: str,
     full_days: int = 30,
-    max_days: int = 365,
 ) -> List[Dict[str, Any]]:
-    """Keep full intraday history for recent `full_days`, compact older entries to 1 lowest entry/day, and drop > `max_days`."""
+    """Keep full intraday history for recent `full_days` and compact older entries to 1 lowest entry/day (never drop)."""
     if not history:
         return history
     try:
@@ -59,7 +58,6 @@ def _prune_and_compact_history(
     except ValueError:
         return history
 
-    cutoff_drop = today_dt - timedelta(days=max_days)
     cutoff_compact = today_dt - timedelta(days=full_days)
 
     older_by_date: Dict[str, Dict[str, Any]] = {}
@@ -73,8 +71,6 @@ def _prune_and_compact_history(
             recent.append(entry)
             continue
 
-        if d_dt < cutoff_drop:
-            continue
         if d_dt >= cutoff_compact:
             recent.append(entry)
             continue
