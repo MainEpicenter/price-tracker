@@ -29,10 +29,12 @@ def _compact_promos(promos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [
         {
             "code": pr.get("code", ""),
+            "payKindName": pr.get("payKindName", ""),
             "label": pr.get("label", ""),
             "discountAmount": pr.get("discountAmount", 0),
             "minAmount": pr.get("minAmount", 0),
             "endDate": pr.get("endDate", ""),
+            "logoUrl": pr.get("logoUrl", ""),
             "conditionText": pr.get("conditionText", ""),
         }
         for pr in (promos or [])
@@ -166,15 +168,24 @@ def main():
                 history = list(prev["history"])
                 last = history[-1]
                 p = snapshot["pricing"]
+                curr_promos = snapshot.get("paymentPromotions", [])
+                prev_promos = (
+                    last.get("paymentPromotions")
+                    if last.get("paymentPromotions") is not None
+                    else prev.get("paymentPromotions", [])
+                )
                 date_changed = last.get("date") != snapshot["snapshotDate"]
                 price_changed = last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]
-                if date_changed or price_changed:
+                promos_changed = _promos_signature(prev_promos) != _promos_signature(curr_promos)
+                if date_changed or price_changed or promos_changed:
                     if price_changed:
                         diff_note = (
                             f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
                             if not date_changed
                             else f"가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
                         )
+                    elif promos_changed:
+                        diff_note = f"{slot_str} 결제할인 변동" if not date_changed else "결제할인 변동"
                     else:
                         diff_note = "가격 유지"
                     hist_entry = {
@@ -191,19 +202,13 @@ def main():
                         "isPrePoint": p["isPrePoint"],
                         "baseSavePoint": p.get("baseSavePoint", 0),
                         "maxUsePointRate": p["maxUsePointRate"],
+                        "paymentPromotions": _compact_promos(curr_promos),
                         "note": diff_note,
                         "isDemo": False,
                     }
-                    # Only store compact paymentPromotions in history if they actually changed
-                    curr_promos = snapshot.get("paymentPromotions", [])
-                    prev_promos = (
-                        last.get("paymentPromotions")
-                        if last.get("paymentPromotions") is not None
-                        else prev.get("paymentPromotions", [])
-                    )
-                    if _promos_signature(prev_promos) != _promos_signature(curr_promos):
-                        hist_entry["paymentPromotions"] = _compact_promos(curr_promos)
                     history.append(hist_entry)
+                elif last.get("paymentPromotions") is None:
+                    last["paymentPromotions"] = _compact_promos(curr_promos)
             else:
                 p = snapshot["pricing"]
                 history = [{
@@ -220,6 +225,7 @@ def main():
                     "isPrePoint": p["isPrePoint"],
                     "baseSavePoint": p.get("baseSavePoint", 0),
                     "maxUsePointRate": p["maxUsePointRate"],
+                    "paymentPromotions": _compact_promos(snapshot.get("paymentPromotions", [])),
                     "note": "최초 수집",
                     "isDemo": False,
                 }]
