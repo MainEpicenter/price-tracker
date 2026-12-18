@@ -1,7 +1,7 @@
-import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261218c";
-import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261218c";
-import { bindAddProductModal } from "./requestModal.js?v=20261218c";
-import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261218c";
+import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261218e";
+import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261218e";
+import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261218e";
+import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261218e";
 
 const SITE_LOGOS = {
   musinsa: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="무신사">
@@ -228,7 +228,7 @@ function computeProductMetrics(product, calcSettings) {
   }
   const hasTwoWeeks = trackedDays >= 14;
   const isAllTimeLow = !product.isSoldOut && hasTwoWeeks && calc.finalPrice <= minEff;
-  const priceDiff = series.length >= 2 ? series[series.length - 1] - series[series.length - 2] : 0;
+  const priceDiff = series.length >= 2 ? calc.finalPrice - series[series.length - 2] : 0;
 
   let signal;
   if (product.isSoldOut) {

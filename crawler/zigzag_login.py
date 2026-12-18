@@ -38,9 +38,25 @@ def main():
     print("로그인 완료 후 마이페이지 또는 메인 화면이 보이면 터미널에서 [Enter]를 눌러주세요.\n")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
-        context = browser.new_context(user_agent=WINDOWS_USER_AGENT)
+        browser = p.chromium.launch(
+            headless=False,
+            args=["--disable-blink-features=AutomationControlled"],
+        )
+        context = browser.new_context(
+            user_agent=WINDOWS_USER_AGENT,
+            locale="ko-KR",
+            timezone_id="Asia/Seoul",
+            viewport={"width": 1920, "height": 1080},
+        )
         page = context.new_page()
+        try:
+            from playwright_stealth import Stealth
+
+            Stealth(
+                navigator_languages_override=("ko-KR", "ko", "en-US", "en")
+            ).apply_stealth_sync(page)
+        except ImportError:
+            pass
         page.goto("https://zigzag.kr/login", wait_until="domcontentloaded")
 
         input(">> 지그재그 로그인을 완료한 뒤 Enter 키를 누르세요... ")

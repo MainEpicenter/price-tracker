@@ -147,9 +147,17 @@ class ZigzagAdapter(SiteAdapter):
 
         state_path_str = os.environ.get("ZIGZAG_STORAGE_STATE", "").strip()
         state_path = Path(state_path_str).expanduser() if state_path_str else DEFAULT_ZIGZAG_STATE
-        has_state_file = state_path.exists()
+        storage_state_data: Optional[Dict[str, Any]] = None
+        if state_path.exists():
+            try:
+                with open(state_path, encoding="utf-8") as f:
+                    storage_state_data = json.load(f)
+            except (OSError, json.JSONDecodeError) as exc:
+                print(f"  ! Warning: failed to load Zigzag storage state ({exc}); falling back to guest mode")
+                storage_state_data = None
+        has_state_file = storage_state_data is not None
 
-        with open_product_page(storage_state=str(state_path) if has_state_file else None) as page:
+        with open_product_page(storage_state=storage_state_data) as page:
             response = page.goto(parts.geturl(), wait_until="domcontentloaded")
             if response is None or not response.ok:
                 status = response.status if response else "응답 없음"
