@@ -3,9 +3,11 @@ import json
 import os
 import sys
 import time
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
@@ -157,10 +159,44 @@ def build_demo_history(snapshot: Dict[str, Any]) -> List[Dict[str, Any]]:
     return history
 
 
+def _fetch_site_group(
+    site: str,
+    indexed_items: List[Tuple[int, Dict[str, Any]]],
+    cached_map: Dict[str, str],
+) -> List[Tuple[int, Dict[str, Any], Optional[Dict[str, Any]], Optional[str]]]:
+    """Fetch all tracked items for a single site sequentially inside its own browser_session."""
+    adapter = get_adapter(site)
+    results: List[Tuple[int, Dict[str, Any], Optional[Dict[str, Any]], Optional[str]]] = []
+
+    with browser_session():
+        for local_idx, (orig_idx, item) in enumerate(indexed_items):
+            pid = str(item["productId"])
+            url = item["url"]
+            cached_path = cached_map.get(pid)
+
+            if local_idx > 0 and not cached_path:
+                time.sleep(1.5)
+
+            print(f"[{site}] Fetching {pid} ({'cached' if cached_path else 'live'})...", flush=True)
+            try:
+                snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
+                results.append((orig_idx, item, snapshot, None))
+            except Exception as exc:
+                results.append((orig_idx, item, None, str(exc)))
+
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description="Update tracked product prices.")
     parser.add_argument("--cached-map", help="JSON string mapping productId to local HTML file path")
     parser.add_argument("--seed-demo-history", action="store_true", help="Seed sample historical dates for chart preview")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=2,
+        help="Max parallel site workers (default: 2; use 1 for sequential mode)",
+    )
     args = parser.parse_args()
 
     cached_map = json.loads(args.cached_map) if args.cached_map else {}
@@ -170,91 +206,81 @@ def main():
     existing_map = load_existing()
     updated_products = []
 
-    with browser_session():
-        for idx, item in enumerate(tracked):
-            site = item["site"]
-            pid = str(item["productId"])
-            url = item["url"]
-            adapter = get_adapter(site)
-            cached_path = cached_map.get(pid)
+    site_groups: Dict[str, List[Tuple[int, Dict[str, Any]]]] = defaultdict(list)
+    for idx, item in enumerate(tracked):
+        site_groups[item["site"]].append((idx, item))
 
-            if idx > 0 and not cached_path:
-                time.sleep(1.5)
+    # Schedule largest site groups first for optimal load balancing across workers
+    ordered_groups = sorted(site_groups.items(), key=lambda kv: -len(kv[1]))
+    max_workers = max(1, min(args.workers, len(ordered_groups)))
 
-            print(f"[{site}] Fetching {pid} ({'cached' if cached_path else 'live'})...")
-            try:
-                snapshot = adapter.fetch_product(pid, url, cached_html_path=cached_path)
-            except Exception as exc:
-                prev = existing_map.get(f"{site}_{pid}")
-                if prev:
-                    print(f"  ! Failed ({exc}); keeping previous snapshot for {site}_{pid}")
-                    updated_products.append(prev)
-                    continue
-                print(f"  ! Failed ({exc}); skipping new product {site}_{pid} for now")
+    fetched_results: List[Tuple[int, Dict[str, Any], Optional[Dict[str, Any]], Optional[str]]] = []
+    if max_workers == 1 or len(ordered_groups) <= 1:
+        for site, group_items in ordered_groups:
+            fetched_results.extend(_fetch_site_group(site, group_items, cached_map))
+    else:
+        print(f"Running per-site parallel crawl with {max_workers} workers across {len(ordered_groups)} sites...", flush=True)
+        with ProcessPoolExecutor(max_workers=max_workers) as pool:
+            futures = {
+                pool.submit(_fetch_site_group, site, group_items, cached_map): site
+                for site, group_items in ordered_groups
+            }
+            for fut in as_completed(futures):
+                fetched_results.extend(fut.result())
+
+    fetched_results.sort(key=lambda row: row[0])
+
+    for _orig_idx, item, snapshot, error_msg in fetched_results:
+        site = item["site"]
+        pid = str(item["productId"])
+        if error_msg is not None or snapshot is None:
+            prev = existing_map.get(f"{site}_{pid}")
+            if prev:
+                print(f"  ! Failed ({error_msg}); keeping previous snapshot for {site}_{pid}")
+                updated_products.append(prev)
                 continue
+            print(f"  ! Failed ({error_msg}); skipping new product {site}_{pid} for now")
+            continue
 
-            now_dt = datetime.now()
-            time_str = now_dt.strftime("%H:%M")
-            slot_str = "오전" if now_dt.hour < 12 else "오후"
+        now_dt = datetime.now()
+        time_str = now_dt.strftime("%H:%M")
+        slot_str = "오전" if now_dt.hour < 12 else "오후"
 
-            prev = existing_map.get(snapshot["id"])
-            if (
-                snapshot.get("site") == "musinsa"
-                and not snapshot.get("paymentPromotions")
-                and prev
-                and prev.get("paymentPromotions")
-            ):
-                snapshot["paymentPromotions"] = prev["paymentPromotions"]
-            if args.seed_demo_history:
-                history = build_demo_history(snapshot)
-            elif prev and prev.get("history"):
-                history = list(prev["history"])
-                last = history[-1]
-                p = snapshot["pricing"]
-                curr_promos = snapshot.get("paymentPromotions", [])
-                prev_promos = (
-                    last.get("paymentPromotions")
-                    if last.get("paymentPromotions") is not None
-                    else prev.get("paymentPromotions", [])
-                )
-                date_changed = last.get("date") != snapshot["snapshotDate"]
-                price_changed = last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]
-                promos_changed = _promos_signature(prev_promos) != _promos_signature(curr_promos)
-                if date_changed or price_changed or promos_changed:
-                    if price_changed:
-                        diff_note = (
-                            f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
-                            if not date_changed
-                            else f"가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
-                        )
-                    elif promos_changed:
-                        diff_note = f"{slot_str} 결제할인 변동" if not date_changed else "결제할인 변동"
-                    else:
-                        diff_note = "가격 유지"
-                    hist_entry = {
-                        "date": snapshot["snapshotDate"],
-                        "time": time_str,
-                        "slot": slot_str,
-                        "salePrice": p["salePrice"],
-                        "couponPrice": p["couponPrice"],
-                        "couponDcPrice": p["couponDcPrice"],
-                        "couponDiscount": p["couponDiscount"],
-                        "isLimitedDc": p["isLimitedDc"],
-                        "isLimitedCoupon": p["isLimitedCoupon"],
-                        "isRestictedUsePoint": p["isRestictedUsePoint"],
-                        "isPrePoint": p["isPrePoint"],
-                        "baseSavePoint": p.get("baseSavePoint", 0),
-                        "maxUsePointRate": p["maxUsePointRate"],
-                        "paymentPromotions": _compact_promos(curr_promos),
-                        "note": diff_note,
-                        "isDemo": False,
-                    }
-                    history.append(hist_entry)
-                elif last.get("paymentPromotions") is None:
-                    last["paymentPromotions"] = _compact_promos(curr_promos)
-            else:
-                p = snapshot["pricing"]
-                history = [{
+        prev = existing_map.get(snapshot["id"])
+        if (
+            snapshot.get("site") == "musinsa"
+            and not snapshot.get("paymentPromotions")
+            and prev
+            and prev.get("paymentPromotions")
+        ):
+            snapshot["paymentPromotions"] = prev["paymentPromotions"]
+        if args.seed_demo_history:
+            history = build_demo_history(snapshot)
+        elif prev and prev.get("history"):
+            history = list(prev["history"])
+            last = history[-1]
+            p = snapshot["pricing"]
+            curr_promos = snapshot.get("paymentPromotions", [])
+            prev_promos = (
+                last.get("paymentPromotions")
+                if last.get("paymentPromotions") is not None
+                else prev.get("paymentPromotions", [])
+            )
+            date_changed = last.get("date") != snapshot["snapshotDate"]
+            price_changed = last["salePrice"] != p["salePrice"] or last["couponPrice"] != p["couponPrice"]
+            promos_changed = _promos_signature(prev_promos) != _promos_signature(curr_promos)
+            if date_changed or price_changed or promos_changed:
+                if price_changed:
+                    diff_note = (
+                        f"{slot_str} 가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                        if not date_changed
+                        else f"가격 변동 ({last['couponPrice']:,}원 → {p['couponPrice']:,}원)"
+                    )
+                elif promos_changed:
+                    diff_note = f"{slot_str} 결제할인 변동" if not date_changed else "결제할인 변동"
+                else:
+                    diff_note = "가격 유지"
+                hist_entry = {
                     "date": snapshot["snapshotDate"],
                     "time": time_str,
                     "slot": slot_str,
@@ -268,21 +294,44 @@ def main():
                     "isPrePoint": p["isPrePoint"],
                     "baseSavePoint": p.get("baseSavePoint", 0),
                     "maxUsePointRate": p["maxUsePointRate"],
-                    "paymentPromotions": _compact_promos(snapshot.get("paymentPromotions", [])),
-                    "note": "최초 수집",
+                    "paymentPromotions": _compact_promos(curr_promos),
+                    "note": diff_note,
                     "isDemo": False,
-                }]
+                }
+                history.append(hist_entry)
+            elif last.get("paymentPromotions") is None:
+                last["paymentPromotions"] = _compact_promos(curr_promos)
+        else:
+            p = snapshot["pricing"]
+            history = [{
+                "date": snapshot["snapshotDate"],
+                "time": time_str,
+                "slot": slot_str,
+                "salePrice": p["salePrice"],
+                "couponPrice": p["couponPrice"],
+                "couponDcPrice": p["couponDcPrice"],
+                "couponDiscount": p["couponDiscount"],
+                "isLimitedDc": p["isLimitedDc"],
+                "isLimitedCoupon": p["isLimitedCoupon"],
+                "isRestictedUsePoint": p["isRestictedUsePoint"],
+                "isPrePoint": p["isPrePoint"],
+                "baseSavePoint": p.get("baseSavePoint", 0),
+                "maxUsePointRate": p["maxUsePointRate"],
+                "paymentPromotions": _compact_promos(snapshot.get("paymentPromotions", [])),
+                "note": "최초 수집",
+                "isDemo": False,
+            }]
 
-            history = _prune_and_compact_history(history, snapshot["snapshotDate"])
-            snapshot["history"] = history
-            updated_products.append(snapshot)
-            print(
-                f"  -> {snapshot['brand']} | {snapshot['name']} | "
-                f"normal={snapshot['pricing']['normalPrice']:,} | "
-                f"sale={snapshot['pricing']['salePrice']:,} | "
-                f"coupon={snapshot['pricing']['couponPrice']:,} | "
-                f"img={'OK' if snapshot['image'] else 'NONE'}"
-            )
+        history = _prune_and_compact_history(history, snapshot["snapshotDate"])
+        snapshot["history"] = history
+        updated_products.append(snapshot)
+        print(
+            f"  -> {snapshot['brand']} | {snapshot['name']} | "
+            f"normal={snapshot['pricing']['normalPrice']:,} | "
+            f"sale={snapshot['pricing']['salePrice']:,} | "
+            f"coupon={snapshot['pricing']['couponPrice']:,} | "
+            f"img={'OK' if snapshot['image'] else 'NONE'}"
+        )
 
     # Build site-level auth alerts (e.g. Zigzag / Musinsa session expired)
     site_alerts: Dict[str, Any] = {}
