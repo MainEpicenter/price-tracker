@@ -584,6 +584,8 @@ function bindControls() {
       if (!backdropEl.classList.contains("open")) return;
       if (e.touches.length !== 1) return;
       if (e.target.closest("button, a, input, select, textarea")) return;
+      const isHandle = Boolean(e.target.closest(".sheet-handle"));
+      if (!isHandle && sheetEl.scrollTop > 0) return;
       startY = e.touches[0].clientY;
       startTime = Date.now();
       deltaY = 0;
@@ -611,10 +613,12 @@ function bindControls() {
       const elapsed = Math.max(1, Date.now() - startTime);
       const velocity = deltaY / elapsed;
       const shouldClose = deltaY >= 90 || (deltaY >= 40 && velocity >= 0.45);
-      sheetEl.style.transform = "";
       deltaY = 0;
       if (shouldClose) {
         onClose();
+        sheetEl.style.transform = "";
+      } else {
+        sheetEl.style.transform = "";
       }
     };
 
@@ -937,7 +941,10 @@ function buildCompactCardHTML(product, metrics) {
 function openDetailSheet(productId) {
   state.activeDetailProductId = productId;
   renderDetailSheet();
-  document.getElementById("detail-sheet").classList.add("open");
+  const detailSheet = document.getElementById("detail-sheet");
+  const sheetBox = detailSheet?.querySelector(".sheet");
+  if (sheetBox) sheetBox.scrollTop = 0;
+  detailSheet.classList.add("open");
   document.body.classList.add("sheet-open");
 }
 
