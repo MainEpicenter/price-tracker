@@ -1,4 +1,7 @@
-import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261217d";
+import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261218c";
+import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261218c";
+import { bindAddProductModal } from "./requestModal.js?v=20261218c";
+import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261218c";
 
 const SITE_LOGOS = {
   musinsa: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="무신사">
@@ -43,22 +46,6 @@ function escapeHTML(str) {
 
 function formatPct(rate) {
   return `${Number(((rate || 0) * 100).toFixed(1))}%`;
-}
-
-function parseSupportedUrl(raw) {
-  const u = String(raw || "").trim();
-  let m = u.match(/^https?:\/\/(?:www\.|m\.)?musinsa\.com\/products\/(\d+)/i);
-  if (m) return { site: "musinsa", productId: m[1], label: "무신사 상품 링크 인식됨" };
-  m = u.match(/^https?:\/\/(?:www\.|m\.)?oliveyoung\.co\.kr\/(?:store|m)\/goods\/getGoodsDetail\.do\?.*goodsNo=(A\d+)/i);
-  if (m) return { site: "oliveyoung", productId: m[1].toUpperCase(), label: "올리브영 상품 링크 인식됨" };
-  m = u.match(/^https?:\/\/(?:www\.|store\.)?zigzag\.kr\/(?:app\/)?(?:catalog\/products|p)\/(\d+)/i);
-  if (m) return { site: "zigzag", productId: m[1], label: "지그재그 상품 링크 인식됨" };
-  return null;
-}
-
-function isShortShareUrl(raw) {
-  const u = String(raw || "").trim();
-  return /^https?:\/\/(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
 }
 
 function normalizeUrlKey(raw) {
@@ -568,68 +555,6 @@ function bindControls() {
     renderProducts();
   });
 
-  // Swipe-down to close on mobile bottom sheets (handle + header drag area)
-  const bindSheetSwipeToClose = (backdropEl, onClose) => {
-    if (!backdropEl) return;
-    const sheetEl = backdropEl.querySelector(".sheet");
-    if (!sheetEl) return;
-    const dragZones = sheetEl.querySelectorAll(".sheet-handle, .sheet-header");
-
-    let startY = 0;
-    let startTime = 0;
-    let deltaY = 0;
-    let isTracking = false;
-
-    const onTouchStart = (e) => {
-      if (!backdropEl.classList.contains("open")) return;
-      if (e.touches.length !== 1) return;
-      if (e.target.closest("button, a, input, select, textarea")) return;
-      const isHandle = Boolean(e.target.closest(".sheet-handle"));
-      if (!isHandle && sheetEl.scrollTop > 0) return;
-      startY = e.touches[0].clientY;
-      startTime = Date.now();
-      deltaY = 0;
-      isTracking = true;
-    };
-
-    const onTouchMove = (e) => {
-      if (!isTracking || e.touches.length !== 1) return;
-      const diff = e.touches[0].clientY - startY;
-      if (diff <= 0) {
-        deltaY = 0;
-        sheetEl.style.transform = "";
-        return;
-      }
-      e.preventDefault();
-      deltaY = diff;
-      sheetEl.classList.add("dragging");
-      sheetEl.style.transform = `translateY(${deltaY}px)`;
-    };
-
-    const onTouchEnd = () => {
-      if (!isTracking) return;
-      isTracking = false;
-      sheetEl.classList.remove("dragging");
-      const elapsed = Math.max(1, Date.now() - startTime);
-      const velocity = deltaY / elapsed;
-      const shouldClose = deltaY >= 90 || (deltaY >= 40 && velocity >= 0.45);
-      deltaY = 0;
-      if (shouldClose) {
-        onClose();
-        sheetEl.style.transform = "";
-      } else {
-        sheetEl.style.transform = "";
-      }
-    };
-
-    dragZones.forEach((zone) => {
-      zone.addEventListener("touchstart", onTouchStart, { passive: true });
-      zone.addEventListener("touchmove", onTouchMove, { passive: false });
-      zone.addEventListener("touchend", onTouchEnd);
-      zone.addEventListener("touchcancel", onTouchEnd);
-    });
-  };
-
   // Settings Sheet
   const settingsSheet = document.getElementById("settings-sheet");
   const openSettings = () => {
@@ -696,115 +621,7 @@ function bindControls() {
   bindSheetSwipeToClose(detailSheet, closeDetailSheet);
 
   // Add Product Sheet
-  const addModal = document.getElementById("add-modal");
-  const feedback = document.getElementById("req-feedback");
-  const closeAdd = () => {
-    addModal.classList.remove("open");
-    feedback.style.display = "none";
-    if (!state.activeDetailProductId) document.body.classList.remove("sheet-open");
-  };
-  bindSheetSwipeToClose(addModal, closeAdd);
-
-  document.getElementById("open-add-modal-btn").addEventListener("click", () => {
-    addModal.classList.add("open");
-    document.body.classList.add("sheet-open");
-  });
-  document.getElementById("close-add-modal-btn").addEventListener("click", closeAdd);
-  addModal.addEventListener("click", (e) => {
-    if (e.target === addModal) closeAdd();
-  });
-
-  // Auto-detect mall & productId from pasted URL (also supports shortened share URLs!)
-  const reqUrlInput = document.getElementById("req-url");
-  const reqDetectedEl = document.getElementById("req-detected-site");
-
-  reqUrlInput.addEventListener("input", () => {
-    const val = reqUrlInput.value.trim();
-    const parsed = parseSupportedUrl(val);
-    if (parsed) {
-      const alreadyExists = state.products.some(
-        (p) => p.site === parsed.site && String(p.productId) === parsed.productId
-      );
-      if (alreadyExists) {
-        reqDetectedEl.style.color = "var(--accent)";
-        reqDetectedEl.textContent = `⚠️ 이미 추적 중인 상품입니다 (${parsed.site} #${parsed.productId})`;
-      } else {
-        reqDetectedEl.style.color = "var(--blue)";
-        reqDetectedEl.textContent = `✓ ${parsed.label}`;
-      }
-      reqDetectedEl.style.display = "block";
-    } else if (isShortShareUrl(val)) {
-      reqDetectedEl.style.color = "var(--blue)";
-      reqDetectedEl.textContent = "✓ 공유/단축 링크 인식됨 (서버에서 원본 주소 확인 후 중복 검사)";
-      reqDetectedEl.style.display = "block";
-    } else {
-      reqDetectedEl.style.display = "none";
-    }
-  });
-
-  const submitBtn = document.getElementById("submit-add-modal-btn");
-  submitBtn.addEventListener("click", async () => {
-    const url = reqUrlInput.value.trim();
-    const parsed = parseSupportedUrl(url);
-    const isShort = isShortShareUrl(url);
-    if (!parsed && !isShort) {
-      feedback.style.color = "var(--accent)";
-      feedback.textContent = "무신사 · 올리브영 · 지그재그 상품 링크 또는 공유 링크를 입력해 주세요.";
-      feedback.style.display = "block";
-      return;
-    }
-
-    // 1st-layer instant duplicate prevention on client side (for direct URLs)
-    if (parsed) {
-      const existing = state.products.find(
-        (p) => p.site === parsed.site && String(p.productId) === parsed.productId
-      );
-      if (existing) {
-        feedback.style.color = "var(--accent)";
-        feedback.textContent = `이미 추적 중인 상품입니다: [${existing.brand}] ${existing.name}`;
-        feedback.style.display = "block";
-        return;
-      }
-    }
-
-    const endpoint = (state.appConfig?.requestEndpointUrl || "").trim();
-    if (!endpoint) {
-      feedback.style.color = "var(--amber)";
-      feedback.textContent = "아직 Google Apps Script 웹앱 URL이 설정되지 않았습니다. (docs/data/config/app_config.json 확인)";
-      feedback.style.display = "block";
-      return;
-    }
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = "요청 전송 중...";
-    feedback.style.display = "none";
-
-    try {
-      const resp = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ url }),
-      });
-      const result = await resp.json();
-      if (result.ok) {
-        feedback.style.color = "var(--green)";
-        feedback.textContent = `✅ ${result.message || "요청이 접수되었습니다!"}`;
-        reqUrlInput.value = "";
-        reqDetectedEl.style.display = "none";
-      } else {
-        feedback.style.color = "var(--accent)";
-        feedback.textContent = result.error || "요청을 처리하지 못했습니다.";
-      }
-      feedback.style.display = "block";
-    } catch (err) {
-      feedback.style.color = "var(--accent)";
-      feedback.textContent = `전송 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.`;
-      feedback.style.display = "block";
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "요청 보내기";
-    }
-  });
+  const { closeAdd } = bindAddProductModal({ state, bindSheetSwipeToClose });
 
   // ESC key closes open sheets
   document.addEventListener("keydown", (e) => {
@@ -956,21 +773,6 @@ function closeDetailSheet() {
     state.detailChart.destroy();
     state.detailChart = null;
   }
-}
-
-function getDailyLowestHistory(product, calcSettings) {
-  const history = product.history || [];
-  const byDate = new Map();
-  history.forEach((h) => {
-    const dateKey = h.date;
-    if (!dateKey) return;
-    const eff = calculateEffectivePrice(product, calcSettings, h).finalPrice;
-    const existing = byDate.get(dateKey);
-    if (!existing || eff <= existing.finalPrice) {
-      byDate.set(dateKey, { snapshot: h, finalPrice: eff });
-    }
-  });
-  return Array.from(byDate.values());
 }
 
 function getSelectedSnapshot(product, dailyHistory) {
@@ -1215,98 +1017,17 @@ function renderDetailSheet() {
   });
 
   if (activeTab === "chart") {
-    renderDetailChart(product, dailyHistory, hasExplicitSelection ? activeIdx : latestIdx, latestDiffersFromCurrent);
-  }
-}
-
-function renderDetailChart(product, dailyHistory, activeIdx, latestDiffersFromCurrent) {
-  const labels = dailyHistory.map((item) => formatShortDate(item.snapshot.date));
-  const saleSeries = dailyHistory.map((item) => item.snapshot.salePrice);
-  const effectiveSeries = dailyHistory.map((item) => item.finalPrice);
-
-  const pointRadii = dailyHistory.map((_, idx) => (idx === activeIdx ? 7 : 4));
-  const pointColors = dailyHistory.map((_, idx) => (idx === activeIdx ? "#3182f6" : "#f04452"));
-
-  const ctx = document.getElementById("detail-chart-canvas");
-  if (!ctx) return;
-
-  state.detailChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "체감 최저가",
-          data: effectiveSeries,
-          borderColor: "#f04452",
-          backgroundColor: "rgba(240, 68, 82, 0.08)",
-          borderWidth: 2.5,
-          tension: 0.3,
-          fill: true,
-          pointRadius: pointRadii,
-          pointHoverRadius: 8,
-          pointBackgroundColor: pointColors,
-        },
-        {
-          label: "기본 판매가",
-          data: saleSeries,
-          borderColor: "#b0b8c1",
-          borderDash: [4, 4],
-          borderWidth: 1.5,
-          tension: 0.3,
-          fill: false,
-          pointRadius: 2.5,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      animations: { colors: false, x: false, y: false },
-      transitions: { active: { animation: { duration: 0 } } },
-      interaction: { mode: "index", intersect: false },
-      onClick: (_evt, elements) => {
-        if (!elements || !elements.length) return;
-        const idx = elements[0].index;
-        if (idx < 0 || idx >= dailyHistory.length) return;
-        const isLatest = idx === dailyHistory.length - 1;
-        state.selectedHistoryDateByProduct[product.id] = isLatest && !latestDiffersFromCurrent ? null : idx;
+    state.detailChart = createDetailChart({
+      canvasEl: document.getElementById("detail-chart-canvas"),
+      dailyHistory,
+      activeIdx: hasExplicitSelection ? activeIdx : latestIdx,
+      latestDiffersFromCurrent,
+      onSelectIdx: (nextIdx) => {
+        state.selectedHistoryDateByProduct[product.id] = nextIdx;
         renderDetailSheet();
       },
-      plugins: {
-        legend: {
-          position: "top",
-          align: "end",
-          labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true },
-        },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${formatKRW(ctx.parsed.y)}`,
-            afterBody: (items) => {
-              const idx = items[0]?.dataIndex;
-              const h = dailyHistory[idx]?.snapshot;
-              return h?.note ? `\n${h.note}` : "";
-            },
-          },
-        },
-      },
-      scales: {
-        y: {
-          grid: { color: "#f2f4f6" },
-          ticks: {
-            font: { size: 10 },
-            maxTicksLimit: 5,
-            callback: (val) => `${Math.round(Number(val) / 1000)}천`,
-          },
-        },
-        x: {
-          grid: { display: false },
-          ticks: { font: { size: 11 } },
-        },
-      },
-    },
-  });
+    });
+  }
 }
 
 init().catch((err) => {

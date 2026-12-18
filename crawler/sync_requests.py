@@ -88,10 +88,12 @@ def main():
         added_rows.append(row)
         print(f"  [added] {site}:{pid} -> {url}")
 
-    # Persist tracked_products.json FIRST before marking rows done in Google Sheets
+    # Persist tracked_products.json FIRST (atomically) before marking rows done in Google Sheets
     if added_rows:
-        with open(TRACKED_PATH, "w", encoding="utf-8") as f:
+        tmp_path = TRACKED_PATH.with_suffix(".json.tmp")
+        with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(tracked, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, TRACKED_PATH)
         print(f"\nAdded {len(added_rows)} new product(s) to {TRACKED_PATH}")
     else:
         print("\nNo new products added.")

@@ -85,7 +85,7 @@ class ZigzagAdapter(SiteAdapter):
             body_text = page.locator("body").text_content() or ""
             is_guest_view = ("신규가입 시 최대" in body_text) or ("첫구매쿠폰" in body_text)
             if has_state_file:
-                auth_status = "expired" if is_guest_view else "ok"
+                auth_status = "expired" if is_guest_view else "valid"
             else:
                 auth_status = "none"
 

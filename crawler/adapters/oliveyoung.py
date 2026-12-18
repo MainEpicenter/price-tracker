@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import datetime
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
@@ -48,6 +49,14 @@ class OliveYoungAdapter(SiteAdapter):
             raise ValueError("올리브영 상품 상세 URL을 입력해 주세요.")
 
         with open_product_page() as page:
+            last_xhr_ts = time.monotonic()
+
+            def _track_xhr(resp) -> None:
+                nonlocal last_xhr_ts
+                if "oliveyoung.co.kr" in resp.url:
+                    last_xhr_ts = time.monotonic()
+
+            page.on("response", _track_xhr)
             response = page.goto(parts.geturl(), wait_until="domcontentloaded")
             if response is None or not response.ok:
                 status = response.status if response else "응답 없음"
@@ -106,9 +115,10 @@ class OliveYoungAdapter(SiteAdapter):
                 thumb = images[0] if images else ""
 
             # Poll up to 8s for Olive Young's real-time stock API to swap initial '장바구니/바로구매' into '일시품절/품절'
-            # (Raspberry Pi ARM64 takes longer than desktop PC to finish stock API hydration)
+            # Exit early once at least 2s have passed and Olive Young XHR activity has settled for 1.2s
             is_sold_out = False
             sold_out_label = ""
+            poll_start = time.monotonic()
             for _ in range(16):
                 btn_texts = [t.strip() for t in page.locator("button").all_inner_texts() if t and t.strip()]
                 if any("일시품절" in t for t in btn_texts) or any("재입고 알림" in t for t in btn_texts):
@@ -118,6 +128,9 @@ class OliveYoungAdapter(SiteAdapter):
                 if any(t == "품절" or "품절된 상품" in t for t in btn_texts):
                     is_sold_out = True
                     sold_out_label = "품절"
+                    break
+                now_mono = time.monotonic()
+                if (now_mono - poll_start) >= 2.0 and (now_mono - last_xhr_ts) >= 1.2:
                     break
                 page.wait_for_timeout(500)
 
