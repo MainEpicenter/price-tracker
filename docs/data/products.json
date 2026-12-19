@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T17:03:14+09:00",
+  "generatedAt": "2026-12-19T11:03:07+09:00",
   "siteAlerts": {},
   "sites": [
     {
@@ -37,7 +37,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:00:35+09:00",
+      "updatedAt": "2026-12-19T11:00:36+09:00",
       "pricing": {
         "normalPrice": 159000,
         "salePrice": 159000,
@@ -124,7 +124,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -317,6 +317,75 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 159000,
+          "couponPrice": 159000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -333,7 +402,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:01:05+09:00",
+      "updatedAt": "2026-12-19T11:01:05+09:00",
       "pricing": {
         "normalPrice": 25000,
         "salePrice": 17900,
@@ -420,7 +489,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -613,6 +682,75 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 17900,
+          "couponPrice": 12530,
+          "couponDcPrice": 5370,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -629,35 +767,35 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:01:43+09:00",
+      "updatedAt": "2026-12-19T11:01:39+09:00",
       "pricing": {
         "normalPrice": 308000,
-        "salePrice": 246400,
-        "discountRate": 20,
-        "couponDiscount": true,
-        "couponDcPrice": 15000,
-        "couponPrice": 231400,
+        "salePrice": 231000,
+        "discountRate": 25,
+        "couponDiscount": false,
+        "couponDcPrice": 0,
+        "couponPrice": 231000,
         "isLimitedDc": true,
-        "isLimitedCoupon": false,
-        "isRestictedUsePoint": false,
+        "isLimitedCoupon": true,
+        "isRestictedUsePoint": true,
         "isPrePoint": false,
         "baseSavePoint": 0,
         "maxUsePointRate": 0.07
       },
       "paymentPromotions": [
         {
-          "code": "2612_TOSS_OFF_OUTER",
+          "code": "2612_TOSS_OFF_OUTER2",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
           "cardName": "계좌",
           "label": "토스페이 × 계좌",
           "discountAmount": 10000,
-          "minAmount": 150000,
-          "startDate": "2026-12-17T11:00:00",
-          "endDate": "2026-12-19T10:59:00",
+          "minAmount": 180000,
+          "startDate": "2026-12-19T11:00:00",
+          "endDate": "2026-12-28T10:59:00",
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "연말 빅세일 아우터",
-          "conditionText": "15만 원 이상 결제 시 10,000원 즉시할인"
+          "conditionText": "18만 원 이상 결제 시 10,000원 즉시할인"
         },
         {
           "code": "261203_SSPLCC",
@@ -730,7 +868,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -960,6 +1098,85 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 231000,
+          "couponPrice": 231000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "2612_TOSS_OFF_OUTER2",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 10000,
+              "minAmount": 180000,
+              "endDate": "2026-12-28T10:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "18만 원 이상 결제 시 10,000원 즉시할인"
+            },
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "가격 변동 (231,400원 → 231,000원)",
+          "isDemo": false
         }
       ]
     },
@@ -975,7 +1192,7 @@
       "category": "BEAUTY",
       "isSoldOut": true,
       "soldOutLabel": "일시품절",
-      "updatedAt": "2026-12-18T17:02:09+09:00",
+      "updatedAt": "2026-12-19T11:02:02+09:00",
       "pricing": {
         "normalPrice": 19800,
         "salePrice": 14900,
@@ -990,7 +1207,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -1036,6 +1253,24 @@
           "note": "가격 유지",
           "isDemo": false,
           "paymentPromotions": []
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 14900,
+          "couponPrice": 14900,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -1051,7 +1286,7 @@
       "category": "BEAUTY",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-18T17:02:26+09:00",
+      "updatedAt": "2026-12-19T11:02:22+09:00",
       "pricing": {
         "normalPrice": 22000,
         "salePrice": 22000,
@@ -1066,7 +1301,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -1112,6 +1347,24 @@
           "note": "가격 유지",
           "isDemo": false,
           "paymentPromotions": []
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 22000,
+          "couponPrice": 22000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -1128,7 +1381,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:00:37+09:00",
+      "updatedAt": "2026-12-19T11:00:38+09:00",
       "pricing": {
         "normalPrice": 20000,
         "salePrice": 17580,
@@ -1143,7 +1396,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -1207,6 +1460,24 @@
           "paymentPromotions": [],
           "note": "오후 가격 변동 (17,580원 → 12,310원)",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 17580,
+          "couponPrice": 12310,
+          "couponDcPrice": 5270,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -1223,7 +1494,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:01:16+09:00",
+      "updatedAt": "2026-12-19T11:01:13+09:00",
       "pricing": {
         "normalPrice": 99900,
         "salePrice": 69900,
@@ -1238,7 +1509,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-15",
@@ -1284,6 +1555,24 @@
           "note": "가격 유지",
           "isDemo": false,
           "paymentPromotions": []
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 69900,
+          "couponPrice": 59410,
+          "couponDcPrice": 10490,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -1300,7 +1589,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:02:08+09:00",
+      "updatedAt": "2026-12-19T11:02:09+09:00",
       "pricing": {
         "normalPrice": 289000,
         "salePrice": 173400,
@@ -1317,18 +1606,18 @@
       },
       "paymentPromotions": [
         {
-          "code": "2612_TOSS_OFF_OUTER",
+          "code": "2612_TOSS_OFF_OUTER2",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
           "cardName": "계좌",
           "label": "토스페이 × 계좌",
           "discountAmount": 10000,
-          "minAmount": 150000,
-          "startDate": "2026-12-17T11:00:00",
-          "endDate": "2026-12-19T10:59:00",
+          "minAmount": 180000,
+          "startDate": "2026-12-19T11:00:00",
+          "endDate": "2026-12-28T10:59:00",
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "연말 빅세일 아우터",
-          "conditionText": "15만 원 이상 결제 시 10,000원 즉시할인"
+          "conditionText": "18만 원 이상 결제 시 10,000원 즉시할인"
         },
         {
           "code": "261203_SSPLCC",
@@ -1401,7 +1690,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-16",
@@ -1614,6 +1903,85 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 173400,
+          "couponPrice": 138720,
+          "couponDcPrice": 34680,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "2612_TOSS_OFF_OUTER2",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 10000,
+              "minAmount": 180000,
+              "endDate": "2026-12-28T10:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "18만 원 이상 결제 시 10,000원 즉시할인"
+            },
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -1630,17 +1998,17 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:02:31+09:00",
+      "updatedAt": "2026-12-19T11:02:31+09:00",
       "pricing": {
         "normalPrice": 55000,
-        "salePrice": 49500,
-        "discountRate": 10,
-        "couponDiscount": true,
-        "couponDcPrice": 8410,
-        "couponPrice": 41090,
+        "salePrice": 44000,
+        "discountRate": 20,
+        "couponDiscount": false,
+        "couponDcPrice": 0,
+        "couponPrice": 44000,
         "isLimitedDc": true,
-        "isLimitedCoupon": false,
-        "isRestictedUsePoint": false,
+        "isLimitedCoupon": true,
+        "isRestictedUsePoint": true,
         "isPrePoint": false,
         "baseSavePoint": 0,
         "maxUsePointRate": 0.07
@@ -1717,7 +2085,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-16",
@@ -1929,6 +2297,75 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 44000,
+          "couponPrice": 44000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "가격 변동 (41,090원 → 44,000원)",
+          "isDemo": false
         }
       ]
     },
@@ -1945,7 +2382,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:02:53+09:00",
+      "updatedAt": "2026-12-19T11:02:52+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
@@ -2032,7 +2469,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-16",
@@ -2244,6 +2681,75 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 49500,
+          "couponPrice": 41090,
+          "couponDcPrice": 8410,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -2260,7 +2766,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:03:14+09:00",
+      "updatedAt": "2026-12-19T11:03:07+09:00",
       "pricing": {
         "normalPrice": 24900,
         "salePrice": 24900,
@@ -2347,7 +2853,7 @@
           "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-16",
@@ -2542,6 +3048,75 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 24900,
+          "couponPrice": 17430,
+          "couponDcPrice": 7470,
+          "couponDiscount": true,
+          "isLimitedDc": false,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": true,
+          "baseSavePoint": 20,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_SSPLCC",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 무신사 삼성카드",
+              "discountAmount": 8000,
+              "minAmount": 200000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-samsung.png",
+              "conditionText": "20만 원 이상 결제 시 8,000원 즉시할인"
+            },
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            },
+            {
+              "code": "261203_NH",
+              "payKindName": "무신사페이",
+              "label": "무신사페이 × 농협카드",
+              "discountAmount": 5000,
+              "minAmount": 170000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-nh.png",
+              "conditionText": "17만 원 이상 결제 시 5,000원 즉시할인"
+            },
+            {
+              "code": "261215_KAKAO",
+              "payKindName": "카카오페이",
+              "label": "카카오페이 × 페이머니",
+              "discountAmount": 3000,
+              "minAmount": 100000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kakaopay.png",
+              "conditionText": "10만 원 이상 결제 시 3,000원 즉시할인"
+            },
+            {
+              "code": "261203_PAYCO",
+              "payKindName": "페이코",
+              "label": "페이코",
+              "discountAmount": 2000,
+              "minAmount": 80000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-payco.png?20250509",
+              "conditionText": "8만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -2558,7 +3133,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-18T17:01:53+09:00",
+      "updatedAt": "2026-12-19T11:01:46+09:00",
       "pricing": {
         "normalPrice": 20300,
         "salePrice": 9800,
@@ -2573,7 +3148,7 @@
         "maxUsePointRate": 0.03
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
       "history": [
         {
           "date": "2026-12-18",
@@ -2591,6 +3166,24 @@
           "maxUsePointRate": 0.03,
           "paymentPromotions": [],
           "note": "최초 수집",
+          "isDemo": false
+        },
+        {
+          "date": "2026-12-19",
+          "time": "11:03",
+          "slot": "오전",
+          "salePrice": 9800,
+          "couponPrice": 8820,
+          "couponDcPrice": 980,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.03,
+          "paymentPromotions": [],
+          "note": "가격 유지",
           "isDemo": false
         }
       ]
