@@ -24,23 +24,25 @@ timestamp() {
 
 cd "$REPO_DIR"
 
-# Lightweight check for pending user requests (exits in <1s if none)
-SYNC_OUT=$("$REPO_DIR/.venv/bin/python" crawler/sync_requests.py 2>&1) || {
-  echo "[$(timestamp)] sync_requests.py failed: $SYNC_OUT" >> "$LOG_FILE"
+# Read-only check for pending user requests (exits in <1s without touching git or files)
+CHECK_RC=0
+CHECK_OUT=$("$REPO_DIR/.venv/bin/python" crawler/sync_requests.py --check-only 2>&1) || CHECK_RC=$?
+if [ "$CHECK_RC" -eq 2 ]; then
   exit 0
-}
-
-# Only proceed with git pull + --only-new crawl if tracked_products.json actually changed
-if git diff --quiet -- crawler/tracked_products.json; then
+elif [ "$CHECK_RC" -ne 0 ]; then
+  echo "[$(timestamp)] sync_requests.py --check-only failed (rc=$CHECK_RC): $CHECK_OUT" >> "$LOG_FILE"
   exit 0
 fi
 
 {
   echo "========================================"
-  echo "[$(timestamp)] New product request detected; running fast --only-new update"
-  echo "$SYNC_OUT"
+  echo "[$(timestamp)] Pending product request(s) detected; pulling latest main before syncing"
   git pull --rebase --autostash origin main
-  "$REPO_DIR/.venv/bin/python" crawler/update.py --only-new
+  "$REPO_DIR/.venv/bin/python" crawler/sync_requests.py
+
+  if ! git diff --quiet -- crawler/tracked_products.json; then
+    "$REPO_DIR/.venv/bin/python" crawler/update.py --only-new
+  fi
 
   if ! git diff --quiet -- crawler/tracked_products.json docs/data/products.json; then
     git add crawler/tracked_products.json docs/data/products.json

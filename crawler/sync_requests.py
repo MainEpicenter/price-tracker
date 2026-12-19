@@ -62,6 +62,11 @@ def main():
     parser = argparse.ArgumentParser(description="Sync pending product requests from Google Sheets.")
     parser.add_argument("--max-add", type=int, default=10, help="Max new products to add per run (default: 10)")
     parser.add_argument("--run-update", action="store_true", help="Run crawler/update.py after syncing")
+    parser.add_argument(
+        "--check-only",
+        action="store_true",
+        help="Read-only check: exit 0 if pending requests exist, exit 2 if none (no file or sheet changes)",
+    )
     args = parser.parse_args()
 
     env = load_env_file()
@@ -80,6 +85,9 @@ def main():
 
     pending: List[dict] = res.get("items") or []
     print(f"Found {len(pending)} pending request(s).")
+
+    if args.check_only:
+        sys.exit(0 if pending else 2)
 
     with open(TRACKED_PATH, encoding="utf-8") as f:
         tracked: List[dict] = json.load(f)
