@@ -197,6 +197,11 @@ def main():
         default=2,
         help="Max parallel site workers (default: 2; use 1 for sequential mode)",
     )
+    parser.add_argument(
+        "--only-new",
+        action="store_true",
+        help="Only crawl products not yet present in docs/data/products.json and preserve existing snapshots",
+    )
     args = parser.parse_args()
 
     cached_map = json.loads(args.cached_map) if args.cached_map else {}
@@ -207,14 +212,23 @@ def main():
     updated_products = []
 
     site_groups: Dict[str, List[Tuple[int, Dict[str, Any]]]] = defaultdict(list)
+    preserved_results: List[Tuple[int, Dict[str, Any], Optional[Dict[str, Any]], Optional[str]]] = []
     for idx, item in enumerate(tracked):
+        item_key = f"{item['site']}_{item['productId']}"
+        if args.only_new and item_key in existing_map:
+            preserved_results.append((idx, item, existing_map[item_key], "__PRESERVED__"))
+            continue
         site_groups[item["site"]].append((idx, item))
+
+    if args.only_new and not site_groups:
+        print("No new products to crawl (--only-new); skipping update.")
+        return
 
     # Schedule largest site groups first for optimal load balancing across workers
     ordered_groups = sorted(site_groups.items(), key=lambda kv: -len(kv[1]))
     max_workers = max(1, min(args.workers, len(ordered_groups)))
 
-    fetched_results: List[Tuple[int, Dict[str, Any], Optional[Dict[str, Any]], Optional[str]]] = []
+    fetched_results: List[Tuple[int, Dict[str, Any], Optional[Dict[str, Any]], Optional[str]]] = list(preserved_results)
     if max_workers == 1 or len(ordered_groups) <= 1:
         for site, group_items in ordered_groups:
             fetched_results.extend(_fetch_site_group(site, group_items, cached_map))
@@ -237,6 +251,9 @@ def main():
     fetched_results.sort(key=lambda row: row[0])
 
     for _orig_idx, item, snapshot, error_msg in fetched_results:
+        if error_msg == "__PRESERVED__" and snapshot is not None:
+            updated_products.append(snapshot)
+            continue
         site = item["site"]
         pid = str(item["productId"])
         if error_msg is not None or snapshot is None:
