@@ -16,7 +16,7 @@ export function parseSupportedUrl(raw) {
 
 export function isShortShareUrl(raw) {
   const u = String(raw || "").trim();
-  return /^https?:\/\/(musinsa\.onelink\.me|ably\.onelink\.me|a-bly\.com\/app|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
+  return /^https?:\/\/(musinsa\.onelink\.me|applink\.a-bly\.com|ably\.onelink\.me|a-bly\.com\/app|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
 }
 
 export function bindAddProductModal({ state, bindSheetSwipeToClose }) {

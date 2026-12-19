@@ -99,7 +99,7 @@ function parseProductUrl_(rawUrl) {
 }
 
 const ALLOWED_SHORT_HOSTS =
-  /^(musinsa\.onelink\.me|ably\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)$/i;
+  /^(musinsa\.onelink\.me|applink\.a-bly\.com|ably\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)$/i;
 
 function extractHost_(url) {
   const m = String(url || "").trim().match(/^https?:\/\/([^\/?#]+)/i);

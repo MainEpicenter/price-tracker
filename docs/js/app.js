@@ -1,6 +1,6 @@
 import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261220a";
 import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261220a";
-import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261220a";
+import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261220b";
 import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261220a";
 
 const SITE_LOGOS = {
