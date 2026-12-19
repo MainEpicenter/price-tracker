@@ -10,10 +10,7 @@ const SITE_LOGOS = {
   </svg>`,
   oliveyoung: `<img src="assets/logos/oliveyoung.png" alt="올리브영" style="width:100%;height:100%;object-fit:contain;display:block;" />`,
   zigzag: `<img src="assets/logos/zigzag.png" alt="지그재그" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />`,
-  ably: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="에이블리">
-    <rect width="36" height="36" rx="9" fill="#FF5160"/>
-    <path d="M18 8.5L27 26.5H22.8L21 22.5H15L13.2 26.5H9L18 8.5ZM18 14.3L16.1 19.1H19.9L18 14.3Z" fill="#FFFFFF"/>
-  </svg>`,
+  ably: `<img src="assets/logos/ably.ico" alt="에이블리" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block;" />`,
   all: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="전체">
     <rect width="36" height="36" rx="9" fill="#3182F6"/>
     <rect x="8.5" y="8.5" width="8" height="8" rx="2.2" fill="#FFFFFF"/>
@@ -27,7 +24,7 @@ const SITE_FAVICONS = {
   musinsa: { href: "assets/logos/favicon-musinsa.svg", type: "image/svg+xml" },
   oliveyoung: { href: "assets/logos/oliveyoung.png", type: "image/png" },
   zigzag: { href: "assets/logos/zigzag.png", type: "image/png" },
-  ably: { href: "assets/logos/favicon-ably.svg", type: "image/svg+xml" },
+  ably: { href: "assets/logos/ably.ico", type: "image/x-icon" },
   all: { href: "assets/logos/favicon-all.svg", type: "image/svg+xml" },
 };
 
