@@ -8,7 +8,7 @@ from .product_browser import open_product_page
 
 GOODS_PATH = re.compile(r"^/goods/([0-9]+)/?$")
 ALLOWED_HOSTS = {"mobile.a-bly.com", "m.a-bly.com", "a-bly.com", "www.a-bly.com"}
-FIRST_BUY_KEYWORDS = ("첫구매", "첫 구매", "신규", "웰컴", "first")
+FIRST_BUY_KEYWORDS = ("첫구매", "첫 구매", "신규", "웰컴")
 
 
 def _parse_won(text: Optional[str]) -> int:
@@ -16,6 +16,11 @@ def _parse_won(text: Optional[str]) -> int:
         return 0
     digits = re.sub(r"[^0-9]", "", str(text))
     return int(digits) if digits else 0
+
+
+def _parse_korean_amount(num_str: str, is_man: bool) -> int:
+    base = _parse_won(num_str)
+    return base * 10000 if is_man else base
 
 
 def _is_first_buy_coupon(coupon: Dict[str, Any]) -> bool:
@@ -29,14 +34,14 @@ def _extract_min_and_max_from_conditions(coupon: Dict[str, Any]) -> tuple[int, O
     cond = str(coupon.get("conditions") or coupon.get("conditions_with_markup") or "")
 
     if min_price is None:
-        m_min = re.search(r"([0-9][0-9,]*)\s*원\s*이상", cond)
-        min_price = _parse_won(m_min.group(1)) if m_min else 0
+        m_min = re.search(r"([0-9][0-9,]*)\s*(만\s*)?원\s*이상", cond)
+        min_price = _parse_korean_amount(m_min.group(1), bool(m_min.group(2))) if m_min else 0
     else:
         min_price = int(min_price or 0)
 
     if max_dc is None:
-        m_max = re.search(r"최대\s*([0-9][0-9,]*)\s*원", cond)
-        max_dc = _parse_won(m_max.group(1)) if m_max else None
+        m_max = re.search(r"최대\s*([0-9][0-9,]*)\s*(만\s*)?원", cond)
+        max_dc = _parse_korean_amount(m_max.group(1), bool(m_max.group(2))) if m_max else None
     else:
         max_dc = int(max_dc or 0) or None
 
