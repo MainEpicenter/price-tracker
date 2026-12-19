@@ -18,6 +18,11 @@
       "title": "지그재그 가격 추적"
     },
     {
+      "id": "ably",
+      "name": "에이블리",
+      "title": "에이블리 가격 추적"
+    },
+    {
       "id": "all",
       "name": "전체",
       "title": "멀티 쇼핑몰 가격 추적"
@@ -3184,6 +3189,55 @@
           "maxUsePointRate": 0.03,
           "paymentPromotions": [],
           "note": "가격 유지",
+          "isDemo": false
+        }
+      ]
+    },
+    {
+      "id": "ably_77358923",
+      "site": "ably",
+      "siteName": "에이블리",
+      "productId": "77358923",
+      "url": "https://mobile.a-bly.com/goods/77358923",
+      "brand": "미리내로",
+      "name": "[MADE] [6온스] 벤쿠버 피쉬테일 후드 롱 야상 점퍼",
+      "image": "https://d3ha2047wt6x28.cloudfront.net/z5G5PaZGTYY/pr:GOODS_DETAIL/czM6Ly9hYmx5LWltYWdlLWxlZ2FjeS9kYXRhL2dvb2RzLzIwMjYxMTAyXzE3OTM1ODExMDYzNzU2NTVtLmpwZw",
+      "category": "FASHION",
+      "isSoldOut": false,
+      "soldOutLabel": "",
+      "updatedAt": "2026-12-20T00:35:19+09:00",
+      "pricing": {
+        "normalPrice": 128000,
+        "salePrice": 103680,
+        "discountRate": 19,
+        "couponDiscount": true,
+        "couponDcPrice": 36280,
+        "couponPrice": 67400,
+        "isLimitedDc": true,
+        "isLimitedCoupon": false,
+        "isRestictedUsePoint": true,
+        "isPrePoint": false,
+        "maxUsePointRate": 0.0
+      },
+      "paymentPromotions": [],
+      "snapshotDate": "2026-12-20",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "time": "00:35",
+          "slot": "오전",
+          "salePrice": 103680,
+          "couponPrice": 67400,
+          "couponDcPrice": 36280,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "최초 수집",
           "isDemo": false
         }
       ]
