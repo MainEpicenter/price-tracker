@@ -19,12 +19,12 @@ TRACKED_PATH = BASE_DIR / "crawler" / "tracked_products.json"
 OUTPUT_PATH = BASE_DIR / "docs" / "data" / "products.json"
 
 
-def load_existing() -> Dict[str, Dict[str, Any]]:
+def load_existing() -> Tuple[Dict[str, Dict[str, Any]], str]:
     if not OUTPUT_PATH.exists():
-        return {}
+        return {}, ""
     with open(OUTPUT_PATH, encoding="utf-8") as f:
         data = json.load(f)
-    return {p["id"]: p for p in data.get("products", [])}
+    return {p["id"]: p for p in data.get("products", [])}, str(data.get("generatedAt") or "")
 
 
 def _compact_promos(promos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -208,7 +208,7 @@ def main():
     with open(TRACKED_PATH, encoding="utf-8") as f:
         tracked = json.load(f)
 
-    existing_map = load_existing()
+    existing_map, prev_generated_at = load_existing()
     updated_products = []
 
     site_groups: Dict[str, List[Tuple[int, Dict[str, Any]]]] = defaultdict(list)
@@ -374,9 +374,10 @@ def main():
                 }
 
     now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+09:00")
+    generated_at = prev_generated_at if (args.only_new and prev_generated_at) else now_iso
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "generatedAt": now_iso,
+        "generatedAt": generated_at,
         "siteAlerts": site_alerts,
         "sites": [
             {"id": "musinsa", "name": "무신사", "title": "무신사 가격 추적"},

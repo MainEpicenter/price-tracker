@@ -7,10 +7,10 @@ LOG_FILE="$LOG_DIR/update.log"
 LOCK_FILE="/tmp/price-tracker-update.lock"
 mkdir -p "$LOG_DIR"
 
-# Wait up to 120s if fast-sync is currently processing a newly requested product
+# Wait up to 300s if fast-sync is currently processing newly requested products
 exec 200>"$LOCK_FILE"
-if ! flock -w 120 200; then
-  echo "[$(date '+%Y-%m-%d %H:%M:%S')] Another update held the lock for >120s; exiting." >> "$LOG_FILE"
+if ! flock -w 300 200; then
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] Another update held the lock for >300s; exiting." >> "$LOG_FILE"
   exit 0
 fi
 
