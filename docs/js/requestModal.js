@@ -9,12 +9,14 @@ export function parseSupportedUrl(raw) {
   if (m) return { site: "oliveyoung", productId: m[1].toUpperCase(), label: "올리브영 상품 링크 인식됨" };
   m = u.match(/^https?:\/\/(?:www\.|store\.)?zigzag\.kr\/(?:app\/)?(?:catalog\/products|p)\/(\d+)/i);
   if (m) return { site: "zigzag", productId: m[1], label: "지그재그 상품 링크 인식됨" };
+  m = u.match(/^https?:\/\/(?:mobile\.|m\.|www\.)?a-bly\.com\/goods\/(\d+)/i);
+  if (m) return { site: "ably", productId: m[1], label: "에이블리 상품 링크 인식됨" };
   return null;
 }
 
 export function isShortShareUrl(raw) {
   const u = String(raw || "").trim();
-  return /^https?:\/\/(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
+  return /^https?:\/\/(musinsa\.onelink\.me|ably\.onelink\.me|a-bly\.com\/app|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)\/\S+/i.test(u);
 }
 
 export function bindAddProductModal({ state, bindSheetSwipeToClose }) {
@@ -71,7 +73,7 @@ export function bindAddProductModal({ state, bindSheetSwipeToClose }) {
     const isShort = isShortShareUrl(url);
     if (!parsed && !isShort) {
       feedback.style.color = "var(--accent)";
-      feedback.textContent = "무신사 · 올리브영 · 지그재그 상품 링크 또는 공유 링크를 입력해 주세요.";
+      feedback.textContent = "무신사 · 올리브영 · 지그재그 · 에이블리 상품 링크 또는 공유 링크를 입력해 주세요.";
       feedback.style.display = "block";
       return;
     }

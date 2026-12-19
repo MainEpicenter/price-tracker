@@ -1,7 +1,7 @@
-import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261218e";
-import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261218e";
-import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261218e";
-import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261218e";
+import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261220a";
+import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261220a";
+import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261220a";
+import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261220a";
 
 const SITE_LOGOS = {
   musinsa: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="무신사">
@@ -10,6 +10,10 @@ const SITE_LOGOS = {
   </svg>`,
   oliveyoung: `<img src="assets/logos/oliveyoung.png" alt="올리브영" style="width:100%;height:100%;object-fit:contain;display:block;" />`,
   zigzag: `<img src="assets/logos/zigzag.png" alt="지그재그" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />`,
+  ably: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="에이블리">
+    <rect width="36" height="36" rx="9" fill="#FF5160"/>
+    <path d="M18 8.5L27 26.5H22.8L21 22.5H15L13.2 26.5H9L18 8.5ZM18 14.3L16.1 19.1H19.9L18 14.3Z" fill="#FFFFFF"/>
+  </svg>`,
   all: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="전체">
     <rect width="36" height="36" rx="9" fill="#3182F6"/>
     <rect x="8.5" y="8.5" width="8" height="8" rx="2.2" fill="#FFFFFF"/>
@@ -23,6 +27,7 @@ const SITE_FAVICONS = {
   musinsa: { href: "assets/logos/favicon-musinsa.svg", type: "image/svg+xml" },
   oliveyoung: { href: "assets/logos/oliveyoung.png", type: "image/png" },
   zigzag: { href: "assets/logos/zigzag.png", type: "image/png" },
+  ably: { href: "assets/logos/favicon-ably.svg", type: "image/svg+xml" },
   all: { href: "assets/logos/favicon-all.svg", type: "image/svg+xml" },
 };
 
@@ -151,6 +156,7 @@ async function init() {
     { id: "musinsa", name: "무신사", title: "무신사 가격 추적" },
     { id: "oliveyoung", name: "올리브영", title: "올리브영 가격 추적" },
     { id: "zigzag", name: "지그재그", title: "지그재그 가격 추적" },
+    { id: "ably", name: "에이블리", title: "에이블리 가격 추적" },
     { id: "all", name: "전체", title: "멀티 쇼핑몰 가격 추적" },
   ];
   state.grades = gradesData.grades || [];
@@ -338,7 +344,7 @@ function syncControlsUI() {
   qGrade.classList.toggle("active", state.settings.gradeLevel > 0);
 
   const qPoints = document.getElementById("qpill-points");
-  const showPointsPill = state.activeSite !== "oliveyoung";
+  const showPointsPill = state.activeSite !== "oliveyoung" && state.activeSite !== "ably";
   qPoints.style.display = showPointsPill ? "inline-flex" : "none";
   const ptsName = state.activeSite === "zigzag" ? "마일리지" : "적립금";
   const limitSuffix =

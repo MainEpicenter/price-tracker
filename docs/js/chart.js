@@ -1,4 +1,4 @@
-import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261218e";
+import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261220a";
 
 /**
  * Group product history by date and pick the lowest effective-price snapshot per day.

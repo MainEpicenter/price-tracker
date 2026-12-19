@@ -1,3 +1,4 @@
+from .ably import AblyAdapter
 from .base import SiteAdapter
 from .musinsa import MusinsaAdapter
 from .oliveyoung import OliveYoungAdapter
@@ -7,6 +8,7 @@ ADAPTERS = {
     "musinsa": MusinsaAdapter(),
     "oliveyoung": OliveYoungAdapter(),
     "zigzag": ZigzagAdapter(),
+    "ably": AblyAdapter(),
 }
 
 

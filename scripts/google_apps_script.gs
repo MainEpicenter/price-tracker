@@ -85,11 +85,21 @@ function parseProductUrl_(rawUrl) {
     };
   }
 
+  // 4. 에이블리: https://mobile.a-bly.com/goods/77358923
+  m = decoded.match(/https?:\/\/(?:mobile\.|m\.|www\.)?a-bly\.com\/goods\/(\d+)/i);
+  if (m) {
+    return {
+      site: "ably",
+      productId: m[1],
+      url: "https://mobile.a-bly.com/goods/" + m[1],
+    };
+  }
+
   return null;
 }
 
 const ALLOWED_SHORT_HOSTS =
-  /^(musinsa\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)$/i;
+  /^(musinsa\.onelink\.me|ably\.onelink\.me|oy\.run|s\.zigzag\.kr|abr\.ge|bit\.ly|vo\.la|me2\.do|han\.gl|t\.ly|tinyurl\.com)$/i;
 
 function extractHost_(url) {
   const m = String(url || "").trim().match(/^https?:\/\/([^\/?#]+)/i);
@@ -182,7 +192,7 @@ function doPost(e) {
     if (!parsed) {
       return jsonResponse_({
         ok: false,
-        error: "지원하는 상품 URL이 아닙니다. (무신사 · 올리브영 · 지그재그 상품 링크 및 공유 링크만 가능)",
+        error: "지원하는 상품 URL이 아닙니다. (무신사 · 올리브영 · 지그재그 · 에이블리 상품 링크 및 공유 링크만 가능)",
       });
     }
 
