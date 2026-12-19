@@ -98,11 +98,12 @@ class AblyAdapter(SiteAdapter):
 
         basic_data: Dict[str, Any] = {}
         discounts_data: Dict[str, Any] = {}
+        single_coupon: Optional[Dict[str, Any]] = None
         coupons_list: List[Dict[str, Any]] = []
         coupons_api_received = False
 
         def _on_response(resp) -> None:
-            nonlocal basic_data, discounts_data, coupons_list, coupons_api_received
+            nonlocal basic_data, discounts_data, single_coupon, coupons_list, coupons_api_received
             if resp.status != 200 or "api.a-bly.com" not in resp.url:
                 return
             try:
@@ -114,6 +115,10 @@ class AblyAdapter(SiteAdapter):
                     payload = resp.json()
                     if isinstance(payload, dict):
                         discounts_data = payload
+                elif f"/goods/{goods_sno}/coupon/" in resp.url:
+                    payload = resp.json()
+                    if isinstance(payload.get("coupon"), dict):
+                        single_coupon = payload["coupon"]
                 elif f"/goods/{goods_sno}/coupons/" in resp.url:
                     payload = resp.json()
                     if isinstance(payload, list):
@@ -141,8 +146,12 @@ class AblyAdapter(SiteAdapter):
             if og_loc.count():
                 og_image = (og_loc.first.get_attribute("content") or "").strip()
 
-            # Click "할인 쿠폰 받기" button to trigger /goods/{sno}/coupons/ API (read-only list)
+            # Click coupon download button to trigger /goods/{sno}/coupons/ API (read-only list)
             coupon_btn = page.get_by_text("할인 쿠폰 받기").first
+            if not coupon_btn.count():
+                coupon_btn = page.get_by_text("쿠폰 받기").first
+            if not coupon_btn.count():
+                coupon_btn = page.get_by_text("쿠폰받기").first
             if coupon_btn.count():
                 try:
                     with page.expect_response(
@@ -199,8 +208,9 @@ class AblyAdapter(SiteAdapter):
             else 0
         )
 
-        # Best single usable coupon (excluding first-purchase coupons)
-        coupon_dc_price = _calc_best_single_coupon_discount(coupons_list, sale_price)
+        # Best single usable coupon (excluding first-purchase coupons), falling back to single /coupon/ API
+        candidate_coupons = coupons_list if coupons_list else ([single_coupon] if single_coupon else [])
+        coupon_dc_price = _calc_best_single_coupon_discount(candidate_coupons, sale_price)
         coupon_price = max(0, sale_price - coupon_dc_price)
 
         sale_type = str(basic_data.get("sale_type") or "").upper()

@@ -160,6 +160,7 @@ export function calculateEffectivePrice(product, settings, overrideSnapshot = nu
     gradeDiscountEligible,
     gradeDiscount,
     isPrePoint,
+    baseSavePoint,
     prePointEligible,
     prePointDiscount,
     pointsEligible,

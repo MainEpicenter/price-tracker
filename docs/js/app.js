@@ -1,7 +1,7 @@
-import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261220a";
-import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261220a";
-import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261220b";
-import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261220a";
+import { calculateEffectivePrice, formatKRW, formatShortDate } from "./calculator.js?v=20261220d";
+import { createDetailChart, getDailyLowestHistory } from "./chart.js?v=20261220d";
+import { bindAddProductModal, parseSupportedUrl } from "./requestModal.js?v=20261220d";
+import { bindSheetSwipeToClose } from "./sheetGestures.js?v=20261220d";
 
 const SITE_LOGOS = {
   musinsa: `<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="무신사">
@@ -368,7 +368,9 @@ function syncControlsUI() {
       ? "CJ ONE 포인트 사용"
       : state.activeSite === "zigzag"
         ? "보유 마일리지 사용"
-        : "보유 적립금 사용";
+        : state.activeSite === "ably"
+          ? "에이블리 포인트 사용"
+          : "보유 적립금 사용";
   document.getElementById("toggle-points").checked = state.settings.usePoints;
   document.getElementById("toggle-prepoint").checked = state.settings.usePrePoint;
   document.getElementById("toggle-payment").checked = state.settings.usePaymentPromo;
@@ -965,13 +967,25 @@ function renderDetailSheet() {
           ${
             isMusinsa
               ? `<li class="${calc.prePointEligible && calcSettings.usePrePoint ? "" : "disabled"}">
-                  <span>적립금 선할인 ${calc.isPrePoint ? `(${formatPct(grade.saveRate)})` : "(불가)"}</span>
+                  <span>적립금 선할인 ${
+                    calc.isPrePoint
+                      ? `(${formatPct(grade.saveRate)}${calc.baseSavePoint > 0 ? ` + 기본 ${formatKRW(calc.baseSavePoint)}` : ""})`
+                      : "(불가)"
+                  }</span>
                   <span class="${calc.prePointDiscount > 0 ? "val-minus" : ""}">${calc.prePointDiscount > 0 ? `-${formatKRW(calc.prePointDiscount)}` : "0원"}</span>
                 </li>`
               : ""
           }
           <li class="${calc.pointsEligible && calcSettings.usePoints ? "" : "disabled"}">
-            <span>${product.site === "musinsa" ? "보유 적립금" : product.site === "oliveyoung" ? "CJ ONE 포인트" : "보유 마일리지"} ${calc.pointsEligible ? `(최대 ${formatPct(calc.maxUsePointRate)})` : "(불가)"}</span>
+            <span>${
+              product.site === "musinsa"
+                ? "보유 적립금"
+                : product.site === "oliveyoung"
+                  ? "CJ ONE 포인트"
+                  : product.site === "zigzag"
+                    ? "보유 마일리지"
+                    : "포인트"
+            } ${calc.pointsEligible ? `(최대 ${formatPct(calc.maxUsePointRate)})` : "(불가)"}</span>
             <span class="${calc.usedPoints > 0 ? "val-minus" : ""}">${calc.usedPoints > 0 ? `-${formatKRW(calc.usedPoints)}` : calc.pointsEligible ? `0원 (한도 ${formatKRW(calc.maxUsablePoints)})` : "0원"}</span>
           </li>
           <li class="breakdown-divider"></li>
