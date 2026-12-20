@@ -66,13 +66,56 @@ USER_AGENTS = [
 
 _SHARED_BROWSER: Optional[Browser] = None
 
+# Chromium C++ network-layer ad/telemetry host blocking (zero Playwright IPC overhead)
+LOW_RESOURCE_HOST_RULES = ", ".join(
+    f"MAP {host} ~NOTFOUND"
+    for host in (
+        "www.google-analytics.com",
+        "analytics.google.com",
+        "www.googletagmanager.com",
+        "stats.g.doubleclick.net",
+        "googleads.g.doubleclick.net",
+        "www.googleadservices.com",
+        "connect.facebook.net",
+        "www.facebook.com",
+        "analytics.twitter.com",
+        "static.ads-twitter.com",
+        "t.co",
+        "static.criteo.net",
+        "gum.criteo.com",
+        "cdn.taboola.com",
+        "trc.taboola.com",
+        "static.hotjar.com",
+        "script.hotjar.com",
+        "ct.pinterest.com",
+        "bat.bing.com",
+    )
+)
+
 
 def _launch_browser(playwright) -> Browser:
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
     headless = sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
+    args = [
+        "--disable-blink-features=AutomationControlled",
+        "--disable-extensions",
+        "--mute-audio",
+        f"--host-resolver-rules={LOW_RESOURCE_HOST_RULES}",
+        "--blink-settings=imagesEnabled=false",
+        "--renderer-process-limit=2",
+        "--num-raster-threads=1",
+        "--js-flags=--max-old-space-size=256",
+        "--disable-background-networking",
+        "--disable-sync",
+        "--disable-translate",
+        "--disable-features=Translate,OptimizationHints,MediaRouter,DialMediaRouteProvider",
+    ]
+    if sys.platform.startswith("linux"):
+        # Critical on Raspberry Pi 4 (4GB RAM / small /dev/shm / avoid SwiftShader CPU spike)
+        args.extend(["--disable-dev-shm-usage", "--disable-gpu"])
     launch_kwargs = {
         "headless": headless,
-        "args": ["--disable-blink-features=AutomationControlled"],
+        "args": args,
     }
     if headless:
         # Use full Chromium binary instead of chromium_headless_shell (fixes Zigzag blank page on ARM64 Linux)
