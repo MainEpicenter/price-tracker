@@ -179,13 +179,16 @@ def open_product_page(
         page.set_default_timeout(30_000)
         return page
 
-    if _SHARED_BROWSER is not None:
+    if _SHARED_BROWSER is not None and _SHARED_BROWSER.is_connected():
         context = _SHARED_BROWSER.new_context(**ctx_kwargs)
         try:
             page = _prepare_page(context.new_page())
             yield page
         finally:
-            context.close()
+            try:
+                context.close()
+            except Exception:
+                pass
         return
 
     with sync_playwright() as playwright:
@@ -196,6 +199,12 @@ def open_product_page(
                 page = _prepare_page(context.new_page())
                 yield page
             finally:
-                context.close()
+                try:
+                    context.close()
+                except Exception:
+                    pass
         finally:
-            browser.close()
+            try:
+                browser.close()
+            except Exception:
+                pass
