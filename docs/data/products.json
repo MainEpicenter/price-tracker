@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T17:02:19+09:00",
+  "generatedAt": "2026-12-29T11:01:58+09:00",
   "siteAlerts": {},
   "sites": [
     {
@@ -42,7 +42,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:00:21+09:00",
+      "updatedAt": "2026-12-29T11:00:27+09:00",
       "pricing": {
         "normalPrice": 159000,
         "salePrice": 159000,
@@ -59,6 +59,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -73,7 +87,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -1062,6 +1076,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 159000,
+          "couponPrice": 159000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -1078,7 +1131,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:00:31+09:00",
+      "updatedAt": "2026-12-29T11:00:40+09:00",
       "pricing": {
         "normalPrice": 25000,
         "salePrice": 17900,
@@ -1095,6 +1148,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -1109,7 +1176,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -2098,6 +2165,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 17900,
+          "couponPrice": 14320,
+          "couponDcPrice": 3580,
+          "couponDiscount": true,
+          "isLimitedDc": false,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -2114,7 +2220,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:00:43+09:00",
+      "updatedAt": "2026-12-29T11:01:01+09:00",
       "pricing": {
         "normalPrice": 308000,
         "salePrice": 246400,
@@ -2131,6 +2237,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -2145,7 +2265,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -3231,6 +3351,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 246400,
+          "couponPrice": 221760,
+          "couponDcPrice": 24640,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -3246,7 +3405,7 @@
       "category": "BEAUTY",
       "isSoldOut": true,
       "soldOutLabel": "일시품절",
-      "updatedAt": "2026-12-28T11:01:48+09:00",
+      "updatedAt": "2026-12-29T11:01:35+09:00",
       "pricing": {
         "normalPrice": 19800,
         "salePrice": 14900,
@@ -3261,7 +3420,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -3487,6 +3646,24 @@
           "paymentPromotions": [],
           "note": "가격 유지",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 14900,
+          "couponPrice": 14900,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -3502,7 +3679,7 @@
       "category": "BEAUTY",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-28T11:01:55+09:00",
+      "updatedAt": "2026-12-29T11:01:44+09:00",
       "pricing": {
         "normalPrice": 22000,
         "salePrice": 22000,
@@ -3517,7 +3694,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -3743,6 +3920,24 @@
           "paymentPromotions": [],
           "note": "가격 유지",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 22000,
+          "couponPrice": 22000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -3753,13 +3948,13 @@
       "productId": "156401940",
       "url": "https://zigzag.kr/catalog/products/156401940",
       "brand": "바이오더마",
-      "name": "💄뷰티크위크💄 [1+1] 바이오더마 아토덤 스틱 레브르 립밤 4g",
+      "name": "[1+1] 바이오더마 아토덤 스틱 레브르 립밤 4g",
       "image": "https://cf.product-image.s.zigzag.kr/original/d/2026/6/16/40976_202606161621370936_44478.jpeg?width=720&height=720&quality=80&format=webp",
       "category": "FASHION",
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-25T17:00:36+09:00",
+      "updatedAt": "2026-12-29T11:00:36+09:00",
       "pricing": {
         "normalPrice": 20000,
         "salePrice": 17580,
@@ -3774,7 +3969,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-25",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -3964,6 +4159,24 @@
           "paymentPromotions": [],
           "note": "가격 유지",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 17580,
+          "couponPrice": 12310,
+          "couponDcPrice": 5270,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -3980,7 +4193,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-25T17:01:08+09:00",
+      "updatedAt": "2026-12-29T11:01:02+09:00",
       "pricing": {
         "normalPrice": 99900,
         "salePrice": 69900,
@@ -3995,7 +4208,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-25",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-15",
@@ -4203,6 +4416,24 @@
           "paymentPromotions": [],
           "note": "오후 가격 변동 (48,930원 → 55,920원)",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 69900,
+          "couponPrice": 55920,
+          "couponDcPrice": 13980,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -4219,7 +4450,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:00:53+09:00",
+      "updatedAt": "2026-12-29T11:01:15+09:00",
       "pricing": {
         "normalPrice": 289000,
         "salePrice": 173400,
@@ -4236,6 +4467,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -4250,7 +4495,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-16",
@@ -5368,6 +5613,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 173400,
+          "couponPrice": 138720,
+          "couponDcPrice": 34680,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -5384,7 +5668,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:01:05+09:00",
+      "updatedAt": "2026-12-29T11:01:28+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
@@ -5401,6 +5685,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -5415,7 +5713,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-16",
@@ -6423,6 +6721,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 49500,
+          "couponPrice": 44550,
+          "couponDcPrice": 4950,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -6439,7 +6776,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:01:17+09:00",
+      "updatedAt": "2026-12-29T11:01:41+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
@@ -6456,6 +6793,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -6470,7 +6821,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-16",
@@ -7478,6 +7829,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 49500,
+          "couponPrice": 44550,
+          "couponDcPrice": 4950,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -7494,7 +7884,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-28T17:01:27+09:00",
+      "updatedAt": "2026-12-29T11:01:52+09:00",
       "pricing": {
         "normalPrice": 24900,
         "salePrice": 24900,
@@ -7511,6 +7901,20 @@
       },
       "paymentPromotions": [
         {
+          "code": "261229_KBPAY",
+          "payKind": "KBPAY",
+          "payKindName": "KB Pay",
+          "cardName": "",
+          "label": "KB Pay",
+          "discountAmount": 6000,
+          "minAmount": 220000,
+          "startDate": "2026-12-29T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+        },
+        {
           "code": "261214_TOSS",
           "payKind": "TOSSPAY",
           "payKindName": "토스페이",
@@ -7525,7 +7929,7 @@
           "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
         }
       ],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-16",
@@ -8516,6 +8920,45 @@
           ],
           "note": "오후 결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 24900,
+          "couponPrice": 19920,
+          "couponDcPrice": 4980,
+          "couponDiscount": true,
+          "isLimitedDc": false,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": true,
+          "baseSavePoint": 20,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261229_KBPAY",
+              "payKindName": "KB Pay",
+              "label": "KB Pay",
+              "discountAmount": 6000,
+              "minAmount": 220000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-kbpay.png",
+              "conditionText": "22만 원 이상 결제 시 6,000원 즉시할인"
+            },
+            {
+              "code": "261214_TOSS",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 계좌",
+              "discountAmount": 2000,
+              "minAmount": 90000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "9만 원 이상 결제 시 2,000원 즉시할인"
+            }
+          ],
+          "note": "결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -8532,7 +8975,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-25T17:01:34+09:00",
+      "updatedAt": "2026-12-29T11:01:25+09:00",
       "pricing": {
         "normalPrice": 20300,
         "salePrice": 9800,
@@ -8547,7 +8990,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-25",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-18",
@@ -8692,6 +9135,24 @@
           "paymentPromotions": [],
           "note": "가격 유지",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
+          "slot": "오전",
+          "salePrice": 9800,
+          "couponPrice": 8330,
+          "couponDcPrice": 1470,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
         }
       ]
     },
@@ -8707,7 +9168,7 @@
       "category": "FASHION",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-28T17:01:47+09:00",
+      "updatedAt": "2026-12-29T11:01:58+09:00",
       "pricing": {
         "normalPrice": 128000,
         "salePrice": 109440,
@@ -8722,7 +9183,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-28",
+      "snapshotDate": "2026-12-29",
       "history": [
         {
           "date": "2026-12-20",
@@ -8943,6 +9404,24 @@
         {
           "date": "2026-12-28",
           "time": "11:02",
+          "slot": "오전",
+          "salePrice": 109440,
+          "couponPrice": 87560,
+          "couponDcPrice": 21880,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 유지",
+          "isDemo": false
+        },
+        {
+          "date": "2026-12-29",
+          "time": "11:01",
           "slot": "오전",
           "salePrice": 109440,
           "couponPrice": 87560,
