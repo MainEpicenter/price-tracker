@@ -11307,6 +11307,83 @@
           "isDemo": false
         }
       ]
+    },
+    {
+      "id": "musinsa_7104444",
+      "site": "musinsa",
+      "siteName": "무신사",
+      "productId": "7104444",
+      "url": "https://www.musinsa.com/products/7104444",
+      "brand": "네파",
+      "name": "7M82058 여성 아르테 윈드스토퍼 숏 다운 자켓",
+      "image": "https://image.msscdn.net/images/goods_img/20260819/7104444/7104444_17893473199932_500.jpg",
+      "category": "CLOTHES",
+      "isSoldOut": false,
+      "soldOutLabel": "",
+      "authStatus": "valid",
+      "updatedAt": "2026-12-31T20:00:21+09:00",
+      "pricing": {
+        "normalPrice": 549000,
+        "salePrice": 384300,
+        "discountRate": 30,
+        "couponDiscount": true,
+        "couponDcPrice": 12000,
+        "couponPrice": 372300,
+        "isLimitedDc": false,
+        "isLimitedCoupon": false,
+        "isRestictedUsePoint": false,
+        "isPrePoint": true,
+        "baseSavePoint": 0,
+        "maxUsePointRate": 0.07
+      },
+      "paymentPromotions": [
+        {
+          "code": "261203_TOSS_LT",
+          "payKind": "TOSSPAY",
+          "payKindName": "토스페이",
+          "cardName": "롯데카드",
+          "label": "토스페이 × 롯데카드",
+          "discountAmount": 7000,
+          "minAmount": 250000,
+          "startDate": "2026-12-03T00:00:00",
+          "endDate": "2026-12-31T23:59:00",
+          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+          "scopeTitle": "모든 상품",
+          "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+        }
+      ],
+      "snapshotDate": "2026-12-31",
+      "history": [
+        {
+          "date": "2026-12-31",
+          "time": "20:00",
+          "slot": "오후",
+          "salePrice": 384300,
+          "couponPrice": 372300,
+          "couponDcPrice": 12000,
+          "couponDiscount": true,
+          "isLimitedDc": false,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": true,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "최초 수집",
+          "isDemo": false
+        }
+      ]
     }
   ]
 }
