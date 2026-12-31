@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T11:01:48+09:00",
+  "generatedAt": "2026-12-31T17:02:14+09:00",
   "siteAlerts": {},
   "sites": [
     {
@@ -42,7 +42,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:00:26+09:00",
+      "updatedAt": "2026-12-31T17:00:29+09:00",
       "pricing": {
         "normalPrice": 159000,
         "salePrice": 159000,
@@ -71,20 +71,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -1331,6 +1317,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 159000,
+          "couponPrice": 159000,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -1347,7 +1362,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:00:39+09:00",
+      "updatedAt": "2026-12-31T17:00:45+09:00",
       "pricing": {
         "normalPrice": 25000,
         "salePrice": 17900,
@@ -1376,20 +1391,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -2636,6 +2637,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 17900,
+          "couponPrice": 14320,
+          "couponDcPrice": 3580,
+          "couponDiscount": true,
+          "isLimitedDc": false,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -2652,7 +2682,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:00:55+09:00",
+      "updatedAt": "2026-12-31T17:01:05+09:00",
       "pricing": {
         "normalPrice": 308000,
         "salePrice": 246400,
@@ -2681,20 +2711,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -4038,6 +4054,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 246400,
+          "couponPrice": 221760,
+          "couponDcPrice": 24640,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -4053,14 +4098,14 @@
       "category": "BEAUTY",
       "isSoldOut": true,
       "soldOutLabel": "일시품절",
-      "updatedAt": "2026-12-30T17:01:48+09:00",
+      "updatedAt": "2026-12-31T17:01:45+09:00",
       "pricing": {
         "normalPrice": 19800,
-        "salePrice": 14900,
-        "discountRate": 25,
+        "salePrice": 19800,
+        "discountRate": 0,
         "couponDiscount": false,
         "couponDcPrice": 0,
-        "couponPrice": 14900,
+        "couponPrice": 19800,
         "isLimitedDc": true,
         "isLimitedCoupon": true,
         "isRestictedUsePoint": true,
@@ -4068,7 +4113,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-30",
+      "snapshotDate": "2026-12-31",
       "history": [
         {
           "date": "2026-12-15",
@@ -4330,6 +4375,24 @@
           "paymentPromotions": [],
           "note": "가격 유지",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 19800,
+          "couponPrice": 19800,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 변동 (14,900원 → 19,800원)",
+          "isDemo": false
         }
       ]
     },
@@ -4345,14 +4408,14 @@
       "category": "BEAUTY",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-30T17:01:58+09:00",
+      "updatedAt": "2026-12-31T17:01:56+09:00",
       "pricing": {
         "normalPrice": 22000,
-        "salePrice": 22000,
-        "discountRate": 0,
+        "salePrice": 20900,
+        "discountRate": 5,
         "couponDiscount": false,
         "couponDcPrice": 0,
-        "couponPrice": 22000,
+        "couponPrice": 20900,
         "isLimitedDc": true,
         "isLimitedCoupon": true,
         "isRestictedUsePoint": true,
@@ -4360,7 +4423,7 @@
         "maxUsePointRate": 0.0
       },
       "paymentPromotions": [],
-      "snapshotDate": "2026-12-30",
+      "snapshotDate": "2026-12-31",
       "history": [
         {
           "date": "2026-12-15",
@@ -4622,6 +4685,24 @@
           "paymentPromotions": [],
           "note": "가격 유지",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 20900,
+          "couponPrice": 20900,
+          "couponDcPrice": 0,
+          "couponDiscount": false,
+          "isLimitedDc": true,
+          "isLimitedCoupon": true,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "가격 변동 (22,000원 → 20,900원)",
+          "isDemo": false
         }
       ]
     },
@@ -4638,7 +4719,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:00:34+09:00",
+      "updatedAt": "2026-12-31T17:00:38+09:00",
       "pricing": {
         "normalPrice": 20000,
         "salePrice": 17580,
@@ -4913,14 +4994,14 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:01:02+09:00",
+      "updatedAt": "2026-12-31T17:01:07+09:00",
       "pricing": {
         "normalPrice": 99900,
         "salePrice": 69900,
         "discountRate": 30,
         "couponDiscount": true,
-        "couponDcPrice": 20970,
-        "couponPrice": 48930,
+        "couponDcPrice": 13980,
+        "couponPrice": 55920,
         "isLimitedDc": true,
         "isLimitedCoupon": false,
         "isRestictedUsePoint": true,
@@ -5208,6 +5289,24 @@
           "paymentPromotions": [],
           "note": "가격 변동 (55,920원 → 48,930원)",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 69900,
+          "couponPrice": 55920,
+          "couponDcPrice": 13980,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": true,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.0,
+          "paymentPromotions": [],
+          "note": "오후 가격 변동 (48,930원 → 55,920원)",
+          "isDemo": false
         }
       ]
     },
@@ -5224,7 +5323,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:01:08+09:00",
+      "updatedAt": "2026-12-31T17:01:24+09:00",
       "pricing": {
         "normalPrice": 289000,
         "salePrice": 173400,
@@ -5253,20 +5352,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -6642,6 +6727,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 173400,
+          "couponPrice": 138720,
+          "couponDcPrice": 34680,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -6658,7 +6772,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:01:23+09:00",
+      "updatedAt": "2026-12-31T17:01:38+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
@@ -6687,20 +6801,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -7966,6 +8066,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 49500,
+          "couponPrice": 44550,
+          "couponDcPrice": 4950,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -7982,7 +8111,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:01:34+09:00",
+      "updatedAt": "2026-12-31T17:01:52+09:00",
       "pricing": {
         "normalPrice": 55000,
         "salePrice": 49500,
@@ -8011,20 +8140,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -9290,6 +9405,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 49500,
+          "couponPrice": 44550,
+          "couponDcPrice": 4950,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -9306,7 +9450,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:01:46+09:00",
+      "updatedAt": "2026-12-31T17:02:05+09:00",
       "pricing": {
         "normalPrice": 24900,
         "salePrice": 16500,
@@ -9335,20 +9479,6 @@
           "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
           "scopeTitle": "모든 상품",
           "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
-        },
-        {
-          "code": "261203_TOSS_WR2",
-          "payKind": "TOSSPAY",
-          "payKindName": "토스페이",
-          "cardName": "우리카드",
-          "label": "토스페이 × 우리카드",
-          "discountAmount": 4000,
-          "minAmount": 130000,
-          "startDate": "2026-12-03T00:10:00",
-          "endDate": "2026-12-31T23:59:00",
-          "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
-          "scopeTitle": "모든 상품",
-          "conditionText": "13만 원 이상 결제 시 4,000원 즉시할인"
         }
       ],
       "snapshotDate": "2026-12-31",
@@ -10597,6 +10727,35 @@
           ],
           "note": "결제할인 변동",
           "isDemo": false
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:02",
+          "slot": "오후",
+          "salePrice": 16500,
+          "couponPrice": 13200,
+          "couponDcPrice": 3300,
+          "couponDiscount": true,
+          "isLimitedDc": true,
+          "isLimitedCoupon": false,
+          "isRestictedUsePoint": false,
+          "isPrePoint": false,
+          "baseSavePoint": 0,
+          "maxUsePointRate": 0.07,
+          "paymentPromotions": [
+            {
+              "code": "261203_TOSS_LT",
+              "payKindName": "토스페이",
+              "label": "토스페이 × 롯데카드",
+              "discountAmount": 7000,
+              "minAmount": 250000,
+              "endDate": "2026-12-31T23:59:00",
+              "logoUrl": "https://image.msscdn.net/musinsaUI/store/order/finance/28x28/logo-finance-toss.png",
+              "conditionText": "25만 원 이상 결제 시 7,000원 즉시할인"
+            }
+          ],
+          "note": "오후 결제할인 변동",
+          "isDemo": false
         }
       ]
     },
@@ -10613,7 +10772,7 @@
       "isSoldOut": false,
       "soldOutLabel": "",
       "authStatus": "valid",
-      "updatedAt": "2026-12-31T11:01:24+09:00",
+      "updatedAt": "2026-12-31T17:01:33+09:00",
       "pricing": {
         "normalPrice": 20300,
         "salePrice": 9800,
@@ -10842,7 +11001,7 @@
       "category": "FASHION",
       "isSoldOut": false,
       "soldOutLabel": "",
-      "updatedAt": "2026-12-31T11:01:48+09:00",
+      "updatedAt": "2026-12-31T17:02:13+09:00",
       "pricing": {
         "normalPrice": 128000,
         "salePrice": 109440,
