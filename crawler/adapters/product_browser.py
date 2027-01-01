@@ -3,8 +3,10 @@ import random
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Optional
 
+import playwright as _playwright_pkg
 from playwright.sync_api import Browser, Page, sync_playwright
 
 WINDOWS_USER_AGENT = (
@@ -93,8 +95,17 @@ LOW_RESOURCE_HOST_RULES = ", ".join(
 )
 
 
+def _configure_browsers_path() -> None:
+    """Use package-local browsers ('0') only if installed there; otherwise use Playwright's default cache."""
+    if "PLAYWRIGHT_BROWSERS_PATH" in os.environ:
+        return
+    local_browsers = Path(_playwright_pkg.__file__).resolve().parent / "driver" / "package" / ".local-browsers"
+    if local_browsers.is_dir() and any(local_browsers.glob("chromium-*")):
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = "0"
+
+
 def _launch_browser(playwright) -> Browser:
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
+    _configure_browsers_path()
     headless = sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
     args = [
         "--disable-blink-features=AutomationControlled",
@@ -131,7 +142,7 @@ def browser_session() -> Iterator[None]:
         yield
         return
 
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
+    _configure_browsers_path()
     with sync_playwright() as playwright:
         browser = _launch_browser(playwright)
         _SHARED_BROWSER = browser
@@ -148,7 +159,7 @@ def open_product_page(
     stealth: bool = False,
     rotate_user_agent: bool = False,
 ) -> Iterator[Page]:
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
+    _configure_browsers_path()
     selected_ua = random.choice(USER_AGENTS) if rotate_user_agent else WINDOWS_USER_AGENT
     if "Macintosh" in selected_ua:
         platform_override = "MacIntel"
